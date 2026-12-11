@@ -511,55 +511,26 @@ func MakeScheduleEndpointConsumer[HandlerState, T, R, E any](
 	)
 }
 
-type scheduleEndpointHandler[T, R, E any] struct {
-	function runtime.ScheduleEndpointFunction[T]
-}
-
-func (handler scheduleEndpointHandler[T, R, E]) BeginRequest(
-	ctx context.Context,
-	_ StreamContext[T, R, E],
-) (context.Context, struct{}, error) {
-	return ctx, struct{}{}, nil
-}
-
-func (handler scheduleEndpointHandler[T, R, E]) ConsumeMessage(
-	ctx context.Context,
-	sc StreamContext[T, R, E],
-	_ struct{},
-	trigger runtime.ScheduleTrigger,
-) error {
-	handler.function.OnTrigger(ctx, trigger, runtime.CollectFunc[T](sc.Collect))
-	return nil
-}
-
-func (scheduleEndpointHandler[T, R, E]) EndRequest(
-	context.Context,
-	StreamContext[T, R, E],
-	error,
-	struct{},
-) {
-}
-
 // MakeScheduleFunctionEndpointConsumer binds a Temporal Schedule trigger to a
 // normal typed input through the same user function contract as local Cron.
-func MakeScheduleFunctionEndpointConsumer[T, R, E any](
+func MakeScheduleFunctionEndpointConsumer[HandlerState, T, R, E any](
 	stream runtime.TypedInputStream[T, R, E],
-	function runtime.ScheduleEndpointFunction[T],
+	function runtime.ScheduleEndpointFunction[HandlerState, T, R, E],
 ) (runtime.Consumer[T], error) {
 	if function == nil {
 		return nil, fmt.Errorf("Temporal schedule endpoint function is nil for stream %q", stream.GetName())
 	}
-	return MakeScheduleEndpointConsumer[struct{}](
+	return MakeScheduleEndpointConsumer[HandlerState](
 		stream,
-		scheduleEndpointHandler[T, R, E]{function: function},
+		function,
 	)
 }
 
 // MakeScheduleFunctionWorkflowEndpointConsumer is the Workflow equivalent of
 // MakeScheduleFunctionEndpointConsumer with a statically generated Workflow.
-func MakeScheduleFunctionWorkflowEndpointConsumer[T, R, E any](
+func MakeScheduleFunctionWorkflowEndpointConsumer[HandlerState, T, R, E any](
 	stream runtime.TypedInputStream[T, R, E],
-	function runtime.ScheduleEndpointFunction[T],
+	function runtime.ScheduleEndpointFunction[HandlerState, T, R, E],
 	workflowHandler WorkflowEndpointHandler,
 ) (runtime.Consumer[T], error) {
 	if function == nil {
@@ -568,8 +539,8 @@ func MakeScheduleFunctionWorkflowEndpointConsumer[T, R, E any](
 	serde := stream.GetSerde()
 	return makeEndpointConsumer(
 		stream,
-		scheduleOrValueEndpointHandler[struct{}, T, R, E]{
-			scheduled: scheduleEndpointHandler[T, R, E]{function: function},
+		scheduleOrValueEndpointHandler[HandlerState, T, R, E]{
+			scheduled: function,
 		},
 		func(envelope EndpointEnvelope) (scheduleEndpointInput[T], error) {
 			if !envelope.Scheduled {

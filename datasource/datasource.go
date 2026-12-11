@@ -17,7 +17,7 @@ import (
 	"github.com/gorundebug/servicelib/runtime"
 )
 
-func GocronEndpointConsumer[T, R, E any](stream runtime.TypedInputStream[T, R, E], function runtime.ScheduleEndpointFunction[T]) (runtime.Consumer[T], error) {
+func GocronEndpointConsumer[HandlerState, T, R, E any](stream runtime.TypedInputStream[T, R, E], function runtime.ScheduleEndpointFunction[HandlerState, T, R, E]) (runtime.Consumer[T], error) {
 	return crondata.MakeGocronEndpointConsumer(stream, function)
 }
 
@@ -37,11 +37,11 @@ func TemporalWorkflowEndpointConsumerWithHandler[HandlerState, T, R, E any](stre
 	return temporalsource.MakeWorkflowEndpointConsumer(stream, endpointHandler, workflowHandler)
 }
 
-func TemporalScheduleEndpointConsumer[T, R, E any](stream runtime.TypedInputStream[T, R, E], function runtime.ScheduleEndpointFunction[T]) (runtime.Consumer[T], error) {
+func TemporalScheduleEndpointConsumer[HandlerState, T, R, E any](stream runtime.TypedInputStream[T, R, E], function runtime.ScheduleEndpointFunction[HandlerState, T, R, E]) (runtime.Consumer[T], error) {
 	return temporalsource.MakeScheduleFunctionEndpointConsumer(stream, function)
 }
 
-func TemporalScheduleWorkflowEndpointConsumer[T, R, E any](stream runtime.TypedInputStream[T, R, E], function runtime.ScheduleEndpointFunction[T], handler temporalsource.WorkflowEndpointHandler) (runtime.Consumer[T], error) {
+func TemporalScheduleWorkflowEndpointConsumer[HandlerState, T, R, E any](stream runtime.TypedInputStream[T, R, E], function runtime.ScheduleEndpointFunction[HandlerState, T, R, E], handler temporalsource.WorkflowEndpointHandler) (runtime.Consumer[T], error) {
 	return temporalsource.MakeScheduleFunctionWorkflowEndpointConsumer(stream, function, handler)
 }
 

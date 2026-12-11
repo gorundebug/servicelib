@@ -15,11 +15,17 @@ import (
 	"time"
 )
 
-// ScheduleEndpointFunction is the explicit user-owned conversion boundary
-// shared by local Cron and Temporal Schedule endpoints. The transport supplies
-// the trigger; only values emitted to out enter the ordinary input graph.
-type ScheduleEndpointFunction[T any] interface {
-	OnTrigger(context.Context, ScheduleTrigger, Collect[T])
+// ScheduleEndpointFunction follows the ordinary input endpoint contract.
+// The shared source StreamContext exposes stream configuration, logging and
+// result/error collectors. Per-request resources belong to HandlerState, not
+// to mutable fields shared between overlapping invocations.
+// With a result binding, EndRequest follows the actual correlated result or
+// failure/cancellation, never merely the return from a graph emission.
+// Without a result binding it closes submission only, not downstream work.
+type ScheduleEndpointFunction[HandlerState, T, R, E any] interface {
+	BeginRequest(context.Context, StreamContext[T, R, E]) (context.Context, HandlerState, error)
+	ConsumeMessage(context.Context, StreamContext[T, R, E], HandlerState, ScheduleTrigger) error
+	EndRequest(context.Context, StreamContext[T, R, E], error, HandlerState)
 }
 
 type ScheduleBackend string

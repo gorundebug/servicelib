@@ -13,14 +13,16 @@ type scheduleFunctionProbe struct {
 	trigger runtime.ScheduleTrigger
 }
 
-func (probe *scheduleFunctionProbe) OnTrigger(
+func (probe *scheduleFunctionProbe) ConsumeMessage(
 	ctx context.Context,
+	sc StreamContext[string, string, error],
+	_ struct{},
 	trigger runtime.ScheduleTrigger,
-	out runtime.Collect[string],
-) {
+) error {
 	probe.called = true
 	probe.trigger = trigger
-	out.Out(ctx, "job:"+trigger.ScheduleID)
+	sc.Collect(ctx, "job:"+trigger.ScheduleID)
+	return nil
 }
 
 func TestCronExpressionUsesUTC(t *testing.T) {
@@ -62,8 +64,9 @@ func TestEndpointConsumerInvokesUserFunctionAndCollectsItsOutput(t *testing.T) {
 	)
 	function := &scheduleFunctionProbe{}
 	var collected string
-	consumer := endpointConsumer[string, struct{}, error]{
-		function: function,
+	consumer := endpointConsumer[struct{}, string, string, error]{
+		DataSourceEndpointConsumer: newTestScheduleBase(t),
+		function:                   function,
 		out: runtime.CollectFunc[string](func(_ context.Context, value string) {
 			collected = value
 		}),
@@ -94,10 +97,11 @@ func TestEndpointConsumerWaitsForCorrelatedResult(t *testing.T) {
 	)
 	function := &scheduleFunctionProbe{}
 	emitted := make(chan context.Context, 1)
-	consumer := endpointConsumer[string, string, error]{
-		function:  function,
-		hasResult: true,
-		pending:   make(map[string]chan struct{}),
+	consumer := endpointConsumer[struct{}, string, string, error]{
+		DataSourceEndpointConsumer: newTestScheduleBase(t),
+		function:                   function,
+		hasResult:                  true,
+		pending:                    make(map[string]chan struct{}),
 	}
 	consumer.out = runtime.CollectFunc[string](func(ctx context.Context, _ string) {
 		emitted <- ctx

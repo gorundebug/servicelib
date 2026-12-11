@@ -12,17 +12,14 @@ import (
 
 type cancellationScheduleFunction func(context.Context, runtime.ScheduleTrigger, runtime.Collect[string])
 
-func (f cancellationScheduleFunction) OnTrigger(ctx context.Context, trigger runtime.ScheduleTrigger, out runtime.Collect[string]) {
-	f(ctx, trigger, out)
-}
-
 func TestCronResultWaitCancellation(t *testing.T) {
 	for _, mode := range []string{"parent", "child-deadline", "cancelled-child", "parent-without-output"} {
 		t.Run(mode, func(t *testing.T) {
 			parent, cancel := context.WithCancel(runtime.WithStreamId(context.Background(), "cancellation-"+mode))
 			defer cancel()
 			started := make(chan struct{})
-			consumer := endpointConsumer[string, string, error]{hasResult: true, pending: make(map[string]chan struct{})}
+			consumer := endpointConsumer[struct{}, string, string, error]{
+				DataSourceEndpointConsumer: newTestScheduleBase(t), hasResult: true, pending: make(map[string]chan struct{})}
 			consumer.out = runtime.CollectFunc[string](func(context.Context, string) {})
 			consumer.function = cancellationScheduleFunction(func(ctx context.Context, _ runtime.ScheduleTrigger, out runtime.Collect[string]) {
 				switch mode {
@@ -73,7 +70,8 @@ func TestCronResultWaitCancellation(t *testing.T) {
 func TestCronResultWaitPrefersDeliveredResult(t *testing.T) {
 	ctx, cancel := context.WithCancel(runtime.WithStreamId(context.Background(), "completed"))
 	defer cancel()
-	consumer := endpointConsumer[string, string, error]{hasResult: true, pending: make(map[string]chan struct{})}
+	consumer := endpointConsumer[struct{}, string, string, error]{
+		DataSourceEndpointConsumer: newTestScheduleBase(t), hasResult: true, pending: make(map[string]chan struct{})}
 	consumer.out = runtime.CollectFunc[string](func(ctx context.Context, _ string) { consumer.consumeResult(ctx, "done") })
 	consumer.function = cancellationScheduleFunction(func(ctx context.Context, _ runtime.ScheduleTrigger, out runtime.Collect[string]) {
 		out.Out(ctx, "work")
@@ -87,7 +85,8 @@ func TestCronResultWaitDropsLateEmission(t *testing.T) {
 	ctx := runtime.WithStreamId(context.Background(), "late")
 	var saved runtime.Collect[string]
 	var calls atomic.Int32
-	consumer := endpointConsumer[string, string, error]{hasResult: true, pending: make(map[string]chan struct{})}
+	consumer := endpointConsumer[struct{}, string, string, error]{
+		DataSourceEndpointConsumer: newTestScheduleBase(t), hasResult: true, pending: make(map[string]chan struct{})}
 	consumer.out = runtime.CollectFunc[string](func(ctx context.Context, _ string) { calls.Add(1); consumer.consumeResult(ctx, "done") })
 	consumer.function = cancellationScheduleFunction(func(ctx context.Context, _ runtime.ScheduleTrigger, out runtime.Collect[string]) {
 		saved = out
@@ -120,7 +119,8 @@ func TestCronResultWaitReleasesWatches(t *testing.T) {
 func TestCronResultWaitEmptyActivationPreservesCancellation(t *testing.T) {
 	ctx, cancel := context.WithCancel(runtime.WithStreamId(t.Context(), "empty-cancelled"))
 	defer cancel()
-	consumer := endpointConsumer[string, string, error]{hasResult: true, pending: make(map[string]chan struct{})}
+	consumer := endpointConsumer[struct{}, string, string, error]{
+		DataSourceEndpointConsumer: newTestScheduleBase(t), hasResult: true, pending: make(map[string]chan struct{})}
 	consumer.function = cancellationScheduleFunction(func(context.Context, runtime.ScheduleTrigger, runtime.Collect[string]) { cancel() })
 	if err := consumer.onTrigger(ctx, runtime.ScheduleTrigger{}); !errors.Is(err, context.Canceled) {
 		t.Fatal(err)
@@ -133,7 +133,8 @@ func TestCronResultWaitEmptyActivationPreservesCancellation(t *testing.T) {
 func TestCronResultWaitRejectsNilContext(t *testing.T) {
 	ctx, cancel := context.WithTimeout(runtime.WithStreamId(t.Context(), "nil-emission"), time.Second)
 	defer cancel()
-	consumer := endpointConsumer[string, string, error]{hasResult: true, pending: make(map[string]chan struct{})}
+	consumer := endpointConsumer[struct{}, string, string, error]{
+		DataSourceEndpointConsumer: newTestScheduleBase(t), hasResult: true, pending: make(map[string]chan struct{})}
 	consumer.function = cancellationScheduleFunction(func(_ context.Context, _ runtime.ScheduleTrigger, out runtime.Collect[string]) {
 		out.Out(nil, "invalid")
 	})

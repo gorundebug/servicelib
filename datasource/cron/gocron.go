@@ -24,6 +24,9 @@ import (
 	"github.com/gorundebug/servicelib/runtime/environment/log"
 )
 
+// StreamContext is the same source context used by other input endpoints.
+type StreamContext[T, R, E any] = runtime.StreamContext[T, R, E]
+
 type inputEndpoint interface {
 	runtime.InputEndpoint
 	register(context.Context, gocron.Scheduler, *cronRun) error
@@ -35,16 +38,16 @@ type dataSource struct {
 	run *cronRun
 }
 
-type endpoint[T, R, E any] struct {
+type endpoint[HandlerState, T, R, E any] struct {
 	*runtime.DataSourceEndpoint
-	consumer *endpointConsumer[T, R, E]
+	consumer *endpointConsumer[HandlerState, T, R, E]
 	job      gocron.Job
 	tracker  *portableCron
 }
 
-type endpointConsumer[T, R, E any] struct {
+type endpointConsumer[HandlerState, T, R, E any] struct {
 	*runtime.DataSourceEndpointConsumer[T, R, E]
-	function  runtime.ScheduleEndpointFunction[T]
+	function  runtime.ScheduleEndpointFunction[HandlerState, T, R, E]
 	out       runtime.Collect[T]
 	hasResult bool
 	mu        sync.Mutex
@@ -59,27 +62,27 @@ func (consumer *resultConsumer[R]) Consume(ctx context.Context, value R) {
 	consumer.consume(ctx, value)
 }
 
-func (ec *endpointConsumer[T, R, E]) GetID() int { return ec.Endpoint().GetID() }
+func (ec *endpointConsumer[HandlerState, T, R, E]) GetID() int { return ec.Endpoint().GetID() }
 
-func (ec *endpointConsumer[T, R, E]) endpoint() runtime.InputEndpoint {
+func (ec *endpointConsumer[HandlerState, T, R, E]) endpoint() runtime.InputEndpoint {
 	if ec.DataSourceEndpointConsumer == nil {
 		return nil
 	}
 	return ec.Endpoint()
 }
 
-func (ec *endpointConsumer[T, R, E]) endpointName() string {
+func (ec *endpointConsumer[HandlerState, T, R, E]) endpointName() string {
 	if endpoint := ec.endpoint(); endpoint != nil {
 		return endpoint.GetName()
 	}
 	return "cron"
 }
 
-func (ec *endpointConsumer[T, R, E]) FunctionImplementation() interface{} {
+func (ec *endpointConsumer[HandlerState, T, R, E]) FunctionImplementation() interface{} {
 	return ec.function
 }
 
-func (ec *endpointConsumer[T, R, E]) onTrigger(
+func (ec *endpointConsumer[HandlerState, T, R, E]) onTrigger(
 	ctx context.Context,
 	trigger runtime.ScheduleTrigger,
 ) error {
@@ -87,8 +90,7 @@ func (ec *endpointConsumer[T, R, E]) onTrigger(
 		return err
 	}
 	if !ec.hasResult {
-		ec.function.OnTrigger(ctx, trigger, ec.out)
-		return nil
+		return ec.invoke(ctx, trigger, ec.context(ec.out, nil), nil, nil)
 	}
 	streamID, ok := runtime.StreamIdFromContext(ctx)
 	if !ok || streamID.GetID() == "" {
@@ -122,13 +124,45 @@ func (ec *endpointConsumer[T, R, E]) onTrigger(
 			ec.out.Out(emitted, value)
 		}
 	})
-	ec.function.OnTrigger(ctx, trigger, out)
-	// Keep normal result correlation, but release the activation when the
-	// endpoint-supplied context expires without producing a terminal result.
-	return wait.await(ctx, done)
+	return ec.invoke(ctx, trigger, ec.context(out, wait), wait, done)
 }
 
-func (ec *endpointConsumer[T, R, E]) consumeResult(ctx context.Context, _ R) {
+func (ec *endpointConsumer[HandlerState, T, R, E]) context(out runtime.Collect[T], wait *resultWait) StreamContext[T, R, E] {
+	stream := ec.Stream()
+	errors := runtime.CollectFunc[E](func(ctx context.Context, value E) {
+		if wait == nil || wait.observe(ctx) {
+			stream.GetErrorStream().Consume(ctx, value)
+		}
+	})
+	return runtime.MakeStreamContext[T, R, E](stream, stream.GetResultStream(), out, errors)
+}
+
+func (ec *endpointConsumer[HandlerState, T, R, E]) invoke(ctx context.Context, trigger runtime.ScheduleTrigger, sc StreamContext[T, R, E], wait *resultWait, done <-chan struct{}) (err error) {
+	work, state, err := ec.function.BeginRequest(ctx, sc)
+	if err != nil {
+		// Like other input handlers, a rejected BeginRequest owns cleanup of
+		// resources it acquired before returning its error.
+		return err
+	}
+	defer func() {
+		if wait != nil {
+			wait.close()
+		}
+		ec.function.EndRequest(work, sc, err, state)
+	}()
+	if err = work.Err(); err != nil {
+		return err
+	}
+	if err = ec.function.ConsumeMessage(work, sc, state, trigger); err != nil {
+		return err
+	}
+	if wait != nil {
+		return wait.await(work, done)
+	}
+	return nil
+}
+
+func (ec *endpointConsumer[HandlerState, T, R, E]) consumeResult(ctx context.Context, _ R) {
 	streamID, ok := runtime.StreamIdFromContext(ctx)
 	if !ok || streamID.GetID() == "" {
 		if endpoint := ec.endpoint(); endpoint != nil {
@@ -155,7 +189,7 @@ func (ec *endpointConsumer[T, R, E]) consumeResult(ctx context.Context, _ R) {
 	}
 }
 
-func (ep *endpoint[T, R, E]) register(ctx context.Context, scheduler gocron.Scheduler, run *cronRun) error {
+func (ep *endpoint[HandlerState, T, R, E]) register(ctx context.Context, scheduler gocron.Scheduler, run *cronRun) error {
 	cfg, ok := ep.GetConfig().(*config.CronEndpointConfig)
 	if !ok {
 		return fmt.Errorf("invalid config type for cron endpoint %q", ep.GetName())
@@ -188,7 +222,7 @@ func cronExpression(expression, timezone string) string {
 	return "CRON_TZ=" + strings.TrimSpace(timezone) + " " + strings.TrimSpace(expression)
 }
 
-func (ep *endpoint[T, R, E]) fire(ctx context.Context) {
+func (ep *endpoint[HandlerState, T, R, E]) fire(ctx context.Context) {
 	firedAt := time.Now().UTC()
 	if ep.tracker == nil {
 		return
@@ -446,9 +480,9 @@ func getOrCreateDataSource(id int, environment runtime.RuntimeEnvironment) (runt
 
 // MakeGocronEndpointConsumer binds one scheduled endpoint function to the
 // existing typed input stream.
-func MakeGocronEndpointConsumer[T, R, E any](
+func MakeGocronEndpointConsumer[HandlerState, T, R, E any](
 	stream runtime.TypedInputStream[T, R, E],
-	function runtime.ScheduleEndpointFunction[T],
+	function runtime.ScheduleEndpointFunction[HandlerState, T, R, E],
 ) (runtime.Consumer[T], error) {
 	if function == nil {
 		return nil, fmt.Errorf("cron endpoint function is nil for stream %q", stream.GetName())
@@ -470,7 +504,7 @@ func MakeGocronEndpointConsumer[T, R, E any](
 	if err != nil {
 		return nil, err
 	}
-	consumer := &endpointConsumer[T, R, E]{
+	consumer := &endpointConsumer[HandlerState, T, R, E]{
 		DataSourceEndpointConsumer: runtime.MakeDataSourceEndpointConsumer[T, R, E](baseEndpoint, stream),
 		function:                   function,
 		hasResult:                  stream.GetResultStream() != nil,
@@ -480,7 +514,7 @@ func MakeGocronEndpointConsumer[T, R, E any](
 	if consumer.hasResult {
 		stream.SetResultConsumer(&resultConsumer[R]{consume: consumer.consumeResult})
 	}
-	ep := &endpoint[T, R, E]{DataSourceEndpoint: baseEndpoint, consumer: consumer}
+	ep := &endpoint[HandlerState, T, R, E]{DataSourceEndpoint: baseEndpoint, consumer: consumer}
 	ds.AddEndpoint(ep)
 	environment.RegisterEndpointConsumer(consumer)
 	return consumer, nil
