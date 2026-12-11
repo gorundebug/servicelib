@@ -9,6 +9,8 @@ import (
 
 	"github.com/gorundebug/servicelib/runtime"
 	"github.com/gorundebug/servicelib/runtime/config"
+	"github.com/gorundebug/servicelib/runtime/environment"
+	"github.com/gorundebug/servicelib/runtime/environment/log"
 	"github.com/gorundebug/servicelib/runtime/environment/metrics"
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/dialect/pgdialect"
@@ -40,17 +42,17 @@ type queryTestLifecycle struct {
 	released bool
 }
 
-func (h *queryTestLifecycle) BeginRequest(ctx context.Context, _ runtime.Stream) (context.Context, int, error) {
+func (h *queryTestLifecycle) BeginRequest(ctx context.Context, _ StreamContext[int, int, error]) (context.Context, int, error) {
 	return ctx, 1, nil
 }
-func (h *queryTestLifecycle) EndRequest(ctx context.Context, _ runtime.Stream, state int, err error, out runtime.Collect[int], failures runtime.Collect[error]) {
+func (h *queryTestLifecycle) EndRequest(ctx context.Context, sc StreamContext[int, int, error], err error, state int) {
 	h.ends++
 	h.err = err
 	h.released = h.db.Stats().InUse == 0
 	if err != nil {
-		failures.Out(ctx, err)
+		sc.ErrorCollect(ctx, err)
 	}
-	out.Out(ctx, -1) // Application completion uses the ordinary result collector.
+	sc.Collect(ctx, -1) // Application completion uses the ordinary result collector.
 }
 
 type queryTestRows struct {
@@ -60,18 +62,18 @@ type queryTestRows struct {
 	invalid  bool
 }
 
-func (h *queryTestRows) BuildQuery(_ context.Context, _ int, count int, db *bun.DB) (RowsQuery, error) {
+func (h *queryTestRows) BuildQuery(_ context.Context, _ StreamContext[int, int, error], _ int, count int, db *bun.DB) (RowsQuery, error) {
 	if h.invalid {
 		return RawRows(db, "SELECT missing_column FROM generate_series(1, 1)"), nil
 	}
 	return RawRows(db, "SELECT generate_series(1, ?)", count), nil
 }
-func (h *queryTestRows) HandleRow(ctx context.Context, _ int, rows *sql.Rows, db *bun.DB, out runtime.Collect[int]) error {
+func (h *queryTestRows) HandleRow(ctx context.Context, sc StreamContext[int, int, error], _ int, rows *sql.Rows, db *bun.DB) error {
 	var value int
 	if err := rows.Scan(&value); err != nil {
 		return err
 	}
-	out.Out(ctx, value)
+	sc.Collect(ctx, value)
 	if h.cancel != nil {
 		h.cancel()
 	}
@@ -83,13 +85,13 @@ type queryTestExec struct {
 	statement string
 }
 
-func (h *queryTestExec) BuildQuery(_ context.Context, _ int, value int, db *bun.DB) (ExecQuery, error) {
+func (h *queryTestExec) BuildQuery(_ context.Context, _ StreamContext[int, int, error], _ int, value int, db *bun.DB) (ExecQuery, error) {
 	return db.NewRaw(h.statement, value), nil
 }
-func (h *queryTestExec) HandleResult(ctx context.Context, _ int, result sql.Result, out runtime.Collect[int]) error {
+func (h *queryTestExec) HandleResult(ctx context.Context, sc StreamContext[int, int, error], _ int, result sql.Result) error {
 	count, err := result.RowsAffected()
 	if err == nil {
-		out.Out(ctx, int(count))
+		sc.Collect(ctx, int(count))
 	}
 	return err
 }
@@ -186,3 +188,9 @@ func (noopQueryEnvironment) Metrics() metrics.Metrics {
 func (*queryTestStream) GetRuntimeEnvironment() runtime.RuntimeEnvironment {
 	return noopQueryEnvironment{}
 }
+
+func (*queryTestStream) GetEnvironment() environment.ServiceEnvironment {
+	return noopQueryEnvironment{}
+}
+
+func (noopQueryEnvironment) Log() log.Logger { return log.NoopLogger{} }

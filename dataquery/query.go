@@ -10,26 +10,32 @@ import (
 	"time"
 )
 
+// StreamContext reuses the ordinary result-producing stream context. The SDK
+// supplies it in every callback; application state need not retain framework
+// streams, loggers or collectors. Native callback contexts bound native IO;
+// graph collectors deliver under the received invocation context instead.
+type StreamContext[T, R, E any] = runtime.SinkStreamContext[T, R, E]
+
 // EndpointHandler owns application state for one invocation. EndRequest is
 // called once, including after BeginRequest fails, with the returned state and
-// error. It maps errors to the normal error collector and may emit an application
-// completion value through out. No automatic completion value is emitted.
+// error. It maps errors through sc.ErrorCollect and may emit an application
+// completion through sc.Collect. No automatic completion value is emitted.
 //
-// Each invocation has independent state. All calls for that invocation are
-// sequential. Neither collector may be retained beyond EndRequest.
-// A failed BeginRequest must return a usable context and clean up any resources
-// not represented by its returned state. Cancellation is never detached.
-type EndpointHandler[HandlerState, R, E any] interface {
-	BeginRequest(context.Context, runtime.Stream) (context.Context, HandlerState, error)
-	EndRequest(ctx context.Context, stream runtime.Stream, state HandlerState, err error, out runtime.Collect[R], errors runtime.Collect[E])
+// Callbacks for one invocation are sequential. The context and its collectors
+// must not be retained beyond EndRequest; emitted downstream work may continue.
+// A failed BeginRequest must return a usable context and clean up resources not
+// represented by its returned state. Cancellation is never detached.
+type EndpointHandler[HandlerState, T, R, E any] interface {
+	BeginRequest(context.Context, StreamContext[T, R, E]) (context.Context, HandlerState, error)
+	EndRequest(ctx context.Context, sc StreamContext[T, R, E], err error, state HandlerState)
 }
 
 // Execute is implemented by a storage adapter. It prepares/executes the native
-// request and emits mapped results through out. Before returning it must close
+// request and emits mapped results through sc.Collect. Before returning it must close
 // its rows, cursor or response body, including on cancellation and partial error.
 // It must not retry a request after emitting results or enqueue work beyond its
 // lifetime. The adapter receives the original request and invocation state.
-type Execute[HandlerState, T, R any] func(ctx context.Context, state HandlerState, value T, out runtime.Collect[R]) error
+type Execute[HandlerState, T, R, E any] func(ctx context.Context, sc StreamContext[T, R, E], state HandlerState, value T) error
 
 type collector[T any] struct{ emit func(context.Context, T) }
 
@@ -45,15 +51,15 @@ type Options struct {
 
 type endpointConsumer[HandlerState, T, R, E any] struct {
 	stream    runtime.TypedQueryStream[T, R, E]
-	handler   EndpointHandler[HandlerState, R, E]
-	execute   Execute[HandlerState, T, R]
+	handler   EndpointHandler[HandlerState, T, R, E]
+	execute   Execute[HandlerState, T, R, E]
 	options   Options
 	telemetry *endpointMetrics
 }
 
 // MakeEndpointConsumer connects a storage adapter to an independent Query
 // operator. Resource startup/stop belongs to the connector, not this invocation.
-func MakeEndpointConsumer[HandlerState, T, R, E any](stream runtime.TypedQueryStream[T, R, E], handler EndpointHandler[HandlerState, R, E], execute Execute[HandlerState, T, R], options ...Options) (runtime.Consumer[T], error) {
+func MakeEndpointConsumer[HandlerState, T, R, E any](stream runtime.TypedQueryStream[T, R, E], handler EndpointHandler[HandlerState, T, R, E], execute Execute[HandlerState, T, R, E], options ...Options) (runtime.Consumer[T], error) {
 	if stream == nil || handler == nil || execute == nil {
 		return nil, fmt.Errorf("query endpoint requires stream, handler and execute")
 	}
@@ -80,17 +86,21 @@ func (c *endpointConsumer[HandlerState, T, R, E]) Consume(ctx context.Context, v
 	started := c.telemetry.begin(ctx)
 	var outcome error
 	defer func() { c.telemetry.finish(ctx, started, outcome) }()
-	out := collector[R]{emit: c.stream.ConsumeResult}
+	// Query owns only its native request, not downstream graph completion.
+	// Never let an operation-local timeout/BeginRequest context escape into
+	// queued graph delivery and get cancelled when native resources close.
+	out := collector[R]{emit: func(_ context.Context, result R) { c.stream.ConsumeResult(ctx, result) }}
 	if !started.IsZero() {
 		out.emit = func(resultCtx context.Context, result R) {
 			if metrics.RecordingEnabled(resultCtx) {
 				c.telemetry.results.Inc(resultCtx)
 			}
-			c.stream.ConsumeResult(resultCtx, result)
+			c.stream.ConsumeResult(ctx, result)
 		}
 	}
-	errors := collector[E]{emit: c.stream.GetErrorStream().Consume}
-	handlerCtx, state, err := c.handler.BeginRequest(ctx, c.stream)
+	errors := collector[E]{emit: func(_ context.Context, failure E) { c.stream.GetErrorStream().Consume(ctx, failure) }}
+	sc := runtime.MakeSinkStreamContext[T, R, E](c.stream, out, errors)
+	handlerCtx, state, err := c.handler.BeginRequest(ctx, sc)
 	// Invalid application context must not turn cancellation into a fresh root.
 	if handlerCtx == nil {
 		handlerCtx = ctx
@@ -111,12 +121,12 @@ func (c *endpointConsumer[HandlerState, T, R, E]) Consume(ctx context.Context, v
 		// a mapper in order to report a timeout before its work has stopped.
 		func() {
 			defer cancel()
-			err = c.execute(operationCtx, state, value, out)
+			err = c.execute(operationCtx, sc, state, value)
 			if err == nil {
 				err = operationCtx.Err()
 			}
 		}()
 	}
 	outcome = err
-	c.handler.EndRequest(handlerCtx, c.stream, state, err, out, errors)
+	c.handler.EndRequest(handlerCtx, sc, err, state)
 }

@@ -4,6 +4,9 @@ import (
 	"context"
 	"errors"
 	"github.com/gorundebug/servicelib/runtime"
+	"github.com/gorundebug/servicelib/runtime/config"
+	"github.com/gorundebug/servicelib/runtime/environment"
+	"github.com/gorundebug/servicelib/runtime/environment/log"
 	"github.com/gorundebug/servicelib/runtime/environment/metrics"
 	"reflect"
 	"testing"
@@ -21,11 +24,21 @@ type testStream struct {
 	runtime.TypedQueryStream[int, string, error]
 	consumer runtime.Consumer[int]
 	values   []string
+	contexts []context.Context
 	failures testErrorStream
 }
 
-func (s *testStream) SetQueryConsumer(c runtime.Consumer[int])           { s.consumer = c }
-func (s *testStream) ConsumeResult(_ context.Context, v string)          { s.values = append(s.values, v) }
+func (s *testStream) SetQueryConsumer(c runtime.Consumer[int]) { s.consumer = c }
+func (s *testStream) ConsumeResult(ctx context.Context, v string) {
+	s.values = append(s.values, v)
+	s.contexts = append(s.contexts, ctx)
+}
+func (*testStream) GetConfig() config.StreamConfig {
+	return &config.QueryStreamConfig{
+		Name:       "query-context-test",
+		Properties: map[string]interface{}{"requestBudgetMs": 1000},
+	}
+}
 func (s *testStream) GetErrorStream() runtime.TypedConsumedStream[error] { return &s.failures }
 
 type testHandler struct {
@@ -36,20 +49,88 @@ type testHandler struct {
 	key        any
 }
 
-func (h *testHandler) BeginRequest(ctx context.Context, _ runtime.Stream) (context.Context, int, error) {
+func (h *testHandler) BeginRequest(ctx context.Context, _ StreamContext[int, string, error]) (context.Context, int, error) {
 	return context.WithValue(ctx, h.key, "request"), 41, h.beginError
 }
-func (h *testHandler) EndRequest(ctx context.Context, _ runtime.Stream, state int, err error, out runtime.Collect[string], failures runtime.Collect[error]) {
+
+type contextLifecycleHandler struct {
+	t     *testing.T
+	calls []string
+}
+
+func (h *contextLifecycleHandler) observe(sc StreamContext[int, string, error], callback string) {
+	h.t.Helper()
+	if sc.Stream.GetConfig().GetProperty("requestBudgetMs") != 1000 || sc.Logger == nil || sc.Log() == nil {
+		h.t.Fatalf("%s did not receive configured stream/logger", callback)
+	}
+	h.calls = append(h.calls, callback)
+}
+
+func (h *contextLifecycleHandler) BeginRequest(ctx context.Context, sc StreamContext[int, string, error]) (context.Context, context.CancelFunc, error) {
+	h.observe(sc, "begin")
+	child, cancel := context.WithCancel(ctx)
+	return child, cancel, nil
+}
+
+func (h *contextLifecycleHandler) EndRequest(ctx context.Context, sc StreamContext[int, string, error], err error, cancel context.CancelFunc) {
+	h.observe(sc, "end")
+	defer cancel()
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	sc.Collect(ctx, "completion")
+}
+
+func TestQueryContextSuppliedAndQueuedResultsSurviveNativeCompletion(t *testing.T) {
+	stream := &testStream{}
+	handler := &contextLifecycleHandler{t: t}
+	var native context.Context
+	consumer, err := MakeEndpointConsumer(stream, handler, func(ctx context.Context, sc StreamContext[int, string, error], _ context.CancelFunc, _ int) error {
+		handler.observe(sc, "execute")
+		native = ctx
+		sc.Collect(ctx, "row")
+		return nil
+	}, Options{OperationTimeout: time.Minute})
+	if err != nil {
+		t.Fatal(err)
+	}
+	parent, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	consumer.Consume(parent, 42)
+	if !reflect.DeepEqual(handler.calls, []string{"begin", "execute", "end"}) {
+		t.Fatal(handler.calls)
+	}
+	if native == nil || native.Err() != context.Canceled {
+		t.Fatal("native request not released")
+	}
+	if len(stream.contexts) != 2 {
+		t.Fatal("missing row/completion")
+	}
+	// ConsumeResult only queued these contexts. The actual downstream consumer
+	// starts now, after EndRequest and operation cleanup have already returned.
+	for _, queued := range stream.contexts {
+		if queued != parent || queued.Err() != nil {
+			t.Fatal("local cleanup cancelled queued graph work")
+		}
+	}
+	cancel()
+	for _, queued := range stream.contexts {
+		if queued.Err() != context.Canceled {
+			t.Fatal("parent cancellation detached")
+		}
+	}
+}
+func (h *testHandler) EndRequest(ctx context.Context, sc StreamContext[int, string, error], err error, state int) {
 	h.ends++
 	h.endError = err
 	if state != 41 || ctx.Value(h.key) != "request" {
 		panic("request state/context lost")
 	}
 	if err != nil {
-		failures.Out(ctx, err)
+		sc.ErrorCollect(ctx, err)
 	}
 	if h.complete {
-		out.Out(ctx, "done")
+		sc.Collect(ctx, "done")
 	}
 }
 
@@ -72,13 +153,13 @@ func TestQueryLifecycle(t *testing.T) {
 			stream := &testStream{}
 			handler := &testHandler{beginError: tc.beginError, complete: tc.complete, key: &struct{ name string }{"request"}}
 			calls := 0
-			consumer, err := MakeEndpointConsumer[int, int, string, error](stream, handler, func(ctx context.Context, state, value int, out runtime.Collect[string]) error {
+			consumer, err := MakeEndpointConsumer[int, int, string, error](stream, handler, func(ctx context.Context, sc StreamContext[int, string, error], state, value int) error {
 				calls++
 				if state != 41 || value != 42 || ctx.Value(handler.key) != "request" {
 					t.Fatal("request context/state/value lost")
 				}
 				for i := 0; i < tc.results; i++ {
-					out.Out(ctx, "row")
+					sc.Collect(ctx, "row")
 				}
 				return tc.executeError
 			})
@@ -148,12 +229,12 @@ func TestQueryOperationDeadline(t *testing.T) {
 			stream := &testStream{}
 			handler := &testHandler{complete: true, key: &struct{ name string }{"timeout"}}
 			cleaned := false
-			consumer, err := MakeEndpointConsumer(stream, handler, func(ctx context.Context, state, value int, out runtime.Collect[string]) error {
+			consumer, err := MakeEndpointConsumer(stream, handler, func(ctx context.Context, sc StreamContext[int, string, error], state, value int) error {
 				defer func() { cleaned = true }()
 				if ctx.Value(handler.key) != "request" {
 					t.Fatal("request values lost")
 				}
-				out.Out(ctx, "partial")
+				sc.Collect(ctx, "partial")
 				<-ctx.Done()
 				return nil // Deadline must not be reported as success even for this mapper.
 			}, Options{OperationTimeout: tc.operation})
@@ -175,7 +256,7 @@ func TestQueryOperationDeadline(t *testing.T) {
 }
 
 func TestQueryRejectsNegativeOperationTimeout(t *testing.T) {
-	_, err := MakeEndpointConsumer(&testStream{}, &testHandler{}, func(context.Context, int, int, runtime.Collect[string]) error { return nil }, Options{OperationTimeout: -time.Second})
+	_, err := MakeEndpointConsumer(&testStream{}, &testHandler{}, func(context.Context, StreamContext[int, string, error], int, int) error { return nil }, Options{OperationTimeout: -time.Second})
 	if err == nil {
 		t.Fatal("negative timeout accepted")
 	}
@@ -187,3 +268,7 @@ func (noopQueryEnvironment) Metrics() metrics.Metrics {
 	return metrics.NewNoopMetricsEngine().Metrics()
 }
 func (*testStream) GetRuntimeEnvironment() runtime.RuntimeEnvironment { return noopQueryEnvironment{} }
+
+func (*testStream) GetEnvironment() environment.ServiceEnvironment { return noopQueryEnvironment{} }
+
+func (noopQueryEnvironment) Log() log.Logger { return log.NoopLogger{} }

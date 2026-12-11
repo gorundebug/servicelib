@@ -10,6 +10,7 @@ import (
 
 	"github.com/gorundebug/servicelib/runtime"
 	"github.com/gorundebug/servicelib/runtime/config"
+	"github.com/gorundebug/servicelib/runtime/environment"
 	"github.com/stretchr/testify/require"
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/dialect/pgdialect"
@@ -48,10 +49,10 @@ type nativeRecordHandler struct {
 	released             bool
 }
 
-func (*nativeRecordHandler) BeginRequest(ctx context.Context, _ runtime.Stream) (context.Context, int, error) {
+func (*nativeRecordHandler) BeginRequest(ctx context.Context, _ StreamContext[string, nativeRecord, error]) (context.Context, int, error) {
 	return ctx, 0, nil
 }
-func (h *nativeRecordHandler) BuildQuery(_ context.Context, _ int, id string, db *bun.DB) (RowsQuery, error) {
+func (h *nativeRecordHandler) BuildQuery(_ context.Context, _ StreamContext[string, nativeRecord, error], _ int, id string, db *bun.DB) (RowsQuery, error) {
 	if h.returning {
 		return RawRows(db, "INSERT INTO query_type_values SELECT ?, optional, amount, large, instant, uuid, body, document FROM query_type_values WHERE id = ? RETURNING *", id, "bound-'key"), nil
 	}
@@ -60,18 +61,18 @@ func (h *nativeRecordHandler) BuildQuery(_ context.Context, _ int, id string, db
 	}
 	return db.NewSelect().Table("query_type_values").Column("*").Where("id = ?", id), nil
 }
-func (h *nativeRecordHandler) HandleRow(ctx context.Context, _ int, rows *sql.Rows, _ *bun.DB, out runtime.Collect[nativeRecord]) error {
+func (h *nativeRecordHandler) HandleRow(ctx context.Context, sc StreamContext[string, nativeRecord, error], _ int, rows *sql.Rows, _ *bun.DB) error {
 	var value nativeRecord
 	if err := rows.Scan(&value.ID, &value.Optional, &value.Amount, &value.Large, &value.Instant, &value.UUID, &value.Body, &value.Document); err != nil {
 		return err
 	}
-	out.Out(ctx, value)
+	sc.Collect(ctx, value)
 	if h.fail {
 		return errors.New("intentional mapper failure")
 	}
 	return nil
 }
-func (h *nativeRecordHandler) EndRequest(_ context.Context, _ runtime.Stream, _ int, err error, _ runtime.Collect[nativeRecord], _ runtime.Collect[error]) {
+func (h *nativeRecordHandler) EndRequest(_ context.Context, sc StreamContext[string, nativeRecord, error], err error, _ int) {
 	h.ended++
 	h.outcome = err
 	h.released = h.db.Stats().InUse == 0
@@ -130,4 +131,8 @@ func TestPostgreSQLNativeTypesBuilderRawAndReturning(t *testing.T) {
 			require.Equal(t, 1, count, "autocommitted write must not be replayed")
 		})
 	}
+}
+
+func (*nativeRecordStream) GetEnvironment() environment.ServiceEnvironment {
+	return noopQueryEnvironment{}
 }

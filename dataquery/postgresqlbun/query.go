@@ -39,18 +39,21 @@ func RawRows(db *bun.DB, query string, args ...any) RowsQuery {
 	return rawRows{db: db, query: query, args: append([]any(nil), args...)}
 }
 
+// StreamContext supplies framework metadata and collectors in every callback.
+type StreamContext[T, R, E any] = dataquery.StreamContext[T, R, E]
+
 type RowsHandler[HandlerState, T, R, E any] interface {
-	dataquery.EndpointHandler[HandlerState, R, E]
-	BuildQuery(ctx context.Context, state HandlerState, value T, db *bun.DB) (RowsQuery, error)
+	dataquery.EndpointHandler[HandlerState, T, R, E]
+	BuildQuery(ctx context.Context, sc StreamContext[T, R, E], state HandlerState, value T, db *bun.DB) (RowsQuery, error)
 	// HandleRow can use db.ScanRow(ctx, rows, &model), then emit a mapped R.
 	// It must scan only the current row; iteration and closing belong to SDK.
-	HandleRow(ctx context.Context, state HandlerState, rows *sql.Rows, db *bun.DB, out runtime.Collect[R]) error
+	HandleRow(ctx context.Context, sc StreamContext[T, R, E], state HandlerState, rows *sql.Rows, db *bun.DB) error
 }
 
 type ExecHandler[HandlerState, T, R, E any] interface {
-	dataquery.EndpointHandler[HandlerState, R, E]
-	BuildQuery(ctx context.Context, state HandlerState, value T, db *bun.DB) (ExecQuery, error)
-	HandleResult(ctx context.Context, state HandlerState, result sql.Result, out runtime.Collect[R]) error
+	dataquery.EndpointHandler[HandlerState, T, R, E]
+	BuildQuery(ctx context.Context, sc StreamContext[T, R, E], state HandlerState, value T, db *bun.DB) (ExecQuery, error)
+	HandleResult(ctx context.Context, sc StreamContext[T, R, E], state HandlerState, result sql.Result) error
 }
 
 // MakeRowsEndpointConsumer borrows a connector-owned pool. No new connection
@@ -59,8 +62,8 @@ func MakeRowsEndpointConsumer[HandlerState, T, R, E any](stream runtime.TypedQue
 	if db == nil || handler == nil {
 		return nil, fmt.Errorf("PostgreSQL Query requires database and handler")
 	}
-	return dataquery.MakeEndpointConsumer(stream, handler, func(ctx context.Context, state HandlerState, value T, out runtime.Collect[R]) (err error) {
-		query, err := handler.BuildQuery(ctx, state, value, db)
+	return dataquery.MakeEndpointConsumer(stream, handler, func(ctx context.Context, sc StreamContext[T, R, E], state HandlerState, value T) (err error) {
+		query, err := handler.BuildQuery(ctx, sc, state, value, db)
 		if err != nil {
 			return err
 		}
@@ -79,7 +82,7 @@ func MakeRowsEndpointConsumer[HandlerState, T, R, E any](stream runtime.TypedQue
 			if err := ctx.Err(); err != nil {
 				return err
 			}
-			if err := handler.HandleRow(ctx, state, rows, db, out); err != nil {
+			if err := handler.HandleRow(ctx, sc, state, rows, db); err != nil {
 				return err
 			}
 		}
@@ -93,8 +96,8 @@ func MakeExecEndpointConsumer[HandlerState, T, R, E any](stream runtime.TypedQue
 	if db == nil || handler == nil {
 		return nil, fmt.Errorf("PostgreSQL Query requires database and handler")
 	}
-	return dataquery.MakeEndpointConsumer(stream, handler, func(ctx context.Context, state HandlerState, value T, out runtime.Collect[R]) error {
-		query, err := handler.BuildQuery(ctx, state, value, db)
+	return dataquery.MakeEndpointConsumer(stream, handler, func(ctx context.Context, sc StreamContext[T, R, E], state HandlerState, value T) error {
+		query, err := handler.BuildQuery(ctx, sc, state, value, db)
 		if err != nil {
 			return err
 		}
@@ -105,6 +108,6 @@ func MakeExecEndpointConsumer[HandlerState, T, R, E any](stream runtime.TypedQue
 		if err != nil {
 			return err
 		}
-		return handler.HandleResult(ctx, state, result, out)
+		return handler.HandleResult(ctx, sc, state, result)
 	}, options...)
 }

@@ -14,6 +14,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/gorundebug/servicelib/runtime"
+	"github.com/gorundebug/servicelib/runtime/environment"
+	"github.com/gorundebug/servicelib/runtime/environment/log"
 	"github.com/gorundebug/servicelib/runtime/environment/metrics"
 )
 
@@ -41,32 +43,45 @@ type handler[I, O any] struct {
 	err          error
 	mapResult    func(*O) error
 	ended        func()
+	observe      func(StreamContext[string, int, error])
 }
 
-func (h *handler[I, O]) BeginRequest(ctx context.Context, _ runtime.Stream) (context.Context, int, error) {
+func (h *handler[I, O]) BeginRequest(ctx context.Context, sc StreamContext[string, int, error]) (context.Context, int, error) {
+	if h.observe != nil {
+		h.observe(sc)
+	}
 	h.begins++
 	return ctx, 42, nil
 }
-func (h *handler[I, O]) BuildRequest(_ context.Context, state int, _ string) (*I, error) {
+func (h *handler[I, O]) BuildRequest(_ context.Context, sc StreamContext[string, int, error], state int, _ string) (*I, error) {
+	if h.observe != nil {
+		h.observe(sc)
+	}
 	if state != 42 {
 		panic("state lost")
 	}
 	return h.input, nil
 }
-func (h *handler[I, O]) HandleResult(ctx context.Context, _ int, value *O, out runtime.Collect[int]) error {
+func (h *handler[I, O]) HandleResult(ctx context.Context, sc StreamContext[string, int, error], _ int, value *O) error {
+	if h.observe != nil {
+		h.observe(sc)
+	}
 	if h.mapResult != nil {
 		if err := h.mapResult(value); err != nil {
 			return err
 		}
 	}
-	out.Out(ctx, 1)
+	sc.Collect(ctx, 1)
 	return nil
 }
-func (h *handler[I, O]) EndRequest(ctx context.Context, _ runtime.Stream, _ int, err error, _ runtime.Collect[int], errors runtime.Collect[error]) {
+func (h *handler[I, O]) EndRequest(ctx context.Context, sc StreamContext[string, int, error], err error, _ int) {
+	if h.observe != nil {
+		h.observe(sc)
+	}
 	h.ends++
 	h.err = err
 	if err != nil {
-		errors.Out(ctx, err)
+		sc.ErrorCollect(ctx, err)
 	}
 	if h.ended != nil {
 		h.ended()
@@ -77,7 +92,17 @@ func check[I, O any](t *testing.T, stream *queryStream, h *handler[I, O], c runt
 	if err != nil {
 		t.Fatal(err)
 	}
+	observed := 0
+	h.observe = func(sc StreamContext[string, int, error]) {
+		if sc.Stream != stream || sc.Logger == nil || sc.Log() == nil {
+			t.Fatal("Query callback lost invoking stream/logger")
+		}
+		observed++
+	}
 	c.Consume(t.Context(), "key")
+	if observed != 3+results {
+		t.Fatalf("callbacks with StreamContext: %d, want %d", observed, 3+results)
+	}
 	if h.err != nil || h.begins != 1 || h.ends != 1 || len(stream.values) != results {
 		t.Fatalf("begin=%d end=%d results=%v error=%v", h.begins, h.ends, stream.values, h.err)
 	}
@@ -306,3 +331,7 @@ func TestNativeEmptyAndMissingObjects(t *testing.T) {
 	c, err := MakeListObjectsEndpointConsumer(stream, client, h)
 	check(t, stream, h, c, err, 1)
 }
+
+func (*queryStream) GetEnvironment() environment.ServiceEnvironment { return noopQueryEnvironment{} }
+
+func (noopQueryEnvironment) Log() log.Logger { return log.NoopLogger{} }

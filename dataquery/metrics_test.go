@@ -5,7 +5,6 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/gorundebug/servicelib/runtime"
 	"github.com/gorundebug/servicelib/runtime/environment/metrics"
 	"github.com/gorundebug/servicelib/runtime/testmetrics"
 )
@@ -32,7 +31,7 @@ func TestQueryEndpointMetrics(t *testing.T) {
 			stream := &testStream{}
 			handler := &testHandler{complete: tc.completion, key: &struct{}{}}
 			consumer := &endpointConsumer[int, int, string, error]{stream: stream, handler: handler, telemetry: telemetry,
-				execute: func(ctx context.Context, _ int, _ int, out runtime.Collect[string]) error {
+				execute: func(ctx context.Context, sc StreamContext[int, string, error], _ int, _ int) error {
 					expected := int64(1)
 					if tc.replay {
 						expected = 0
@@ -41,7 +40,7 @@ func TestQueryEndpointMetrics(t *testing.T) {
 						t.Fatalf("active=%d", got)
 					}
 					for range tc.rows {
-						out.Out(ctx, "row")
+						sc.Collect(ctx, "row")
 					}
 					return tc.failure
 				},
