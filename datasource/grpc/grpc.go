@@ -175,8 +175,8 @@ type StreamContext[T, R, E any] = runtime.StreamContext[T, R, E]
 // BeginRequest initialises per-request handler state.
 // If it returns a non-nil error the pipeline will not be started: the framework will NOT
 // call ConsumeMessage, Eof, or EndRequest. BeginRequest is therefore responsible for
-// releasing any resources it acquired before returning the error. If the handler wants to
-// send a response even on a begin failure it must write to sender before returning.
+// releasing any resources it acquired before returning the error. The returned error
+// becomes the RPC failure; BeginRequest does not receive a sender.
 //
 // ConsumeMessage is called once per inbound message. It may write a result to sender
 // directly, or register a callback via resultCtx.SetResultCallback to be notified when

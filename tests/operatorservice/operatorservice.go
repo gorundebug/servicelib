@@ -21,10 +21,10 @@ import (
 	"time"
 
 	"github.com/gorundebug/servicelib/datasink"
+	datasinkhttp "github.com/gorundebug/servicelib/datasink/http"
 	"github.com/gorundebug/servicelib/datasource"
 	httpds "github.com/gorundebug/servicelib/datasource/http"
 	"github.com/gorundebug/servicelib/datasource/localsource"
-	datasinkhttp "github.com/gorundebug/servicelib/datasink/http"
 	"github.com/gorundebug/servicelib/runtime"
 	"github.com/gorundebug/servicelib/runtime/datastruct"
 	"github.com/gorundebug/servicelib/runtime/environment"
@@ -179,8 +179,8 @@ func (ep *genericSinkEndpoint[T]) GetStreamID(_ context.Context, _ T) string {
 	return runtime.NewStreamID()
 }
 
-func (ep *genericSinkEndpoint[T]) BeginRequest(ctx context.Context, _ runtime.Stream) (context.Context, struct{}) {
-	return ctx, struct{}{}
+func (ep *genericSinkEndpoint[T]) BeginRequest(ctx context.Context, _ runtime.Stream) (context.Context, struct{}, error) {
+	return ctx, struct{}{}, nil
 }
 
 func (ep *genericSinkEndpoint[T]) ConsumeMessage(ctx context.Context, _ runtime.Stream, _ struct{}, value T, resultStream runtime.Collect[error]) error {
@@ -189,7 +189,8 @@ func (ep *genericSinkEndpoint[T]) ConsumeMessage(ctx context.Context, _ runtime.
 	return nil
 }
 
-func (ep *genericSinkEndpoint[T]) EndRequest(_ context.Context, _ runtime.Stream, _ error, _ struct{}) {}
+func (ep *genericSinkEndpoint[T]) EndRequest(_ context.Context, _ runtime.Stream, _ error, _ struct{}) {
+}
 
 // makeSink wires a sink stream to a ResultCollector via CustomEndpointConsumer.
 func makeSink[T any](stream runtime.TypedSinkStream[T, error], col *ResultCollector[T]) error {
@@ -702,24 +703,24 @@ type OperatorService struct {
 	stopOnce sync.Once
 
 	// Collectors — used by tests to read results.
-	Map             *ResultCollector[*Message]
-	Filter          *ResultCollector[*Message]
-	FlatMap         *ResultCollector[*Message]
-	FlatMapIterable *ResultCollector[*Message]
-	Process         *ResultCollector[*Message]
-	ProcessError    *ResultCollector[*Message]
-	Split1          *ResultCollector[*Message]
-	Split2          *ResultCollector[*Message]
-	Merge           *ResultCollector[*Message]
-	CaseA           *ResultCollector[*Message]
-	CaseB           *ResultCollector[*Message]
-	DelayResult     *ResultCollector[*Message]
-	KeyBy           *ResultCollector[datastruct.KeyValue[string, *Message]]
-	Join            *ResultCollector[*Message]
-	JoinLeft        *ResultCollector[*Message]
-	JoinRight       *ResultCollector[*Message]
-	JoinOuter       *ResultCollector[*Message]
-	MultiJoin       *ResultCollector[*Message]
+	Map               *ResultCollector[*Message]
+	Filter            *ResultCollector[*Message]
+	FlatMap           *ResultCollector[*Message]
+	FlatMapIterable   *ResultCollector[*Message]
+	Process           *ResultCollector[*Message]
+	ProcessError      *ResultCollector[*Message]
+	Split1            *ResultCollector[*Message]
+	Split2            *ResultCollector[*Message]
+	Merge             *ResultCollector[*Message]
+	CaseA             *ResultCollector[*Message]
+	CaseB             *ResultCollector[*Message]
+	DelayResult       *ResultCollector[*Message]
+	KeyBy             *ResultCollector[datastruct.KeyValue[string, *Message]]
+	Join              *ResultCollector[*Message]
+	JoinLeft          *ResultCollector[*Message]
+	JoinRight         *ResultCollector[*Message]
+	JoinOuter         *ResultCollector[*Message]
+	MultiJoin         *ResultCollector[*Message]
 	LocalSource       *ResultCollector[*Message]
 	LocalSourceResult *ResultCollector[*Message]
 
@@ -733,8 +734,8 @@ type OperatorService struct {
 
 	DelayFunc *constDelay
 
-	firstMapConsumer  runtime.Consumer[*Message]
-	httpSinkConsumer  runtime.Consumer[*Message]
+	firstMapConsumer runtime.Consumer[*Message]
+	httpSinkConsumer runtime.Consumer[*Message]
 }
 
 func (s *OperatorService) GetConfig() *config.Config {
@@ -1498,24 +1499,24 @@ func Main(run func(*TestEnv) int) int {
 		nil,
 		func() *OperatorService {
 			return &OperatorService{
-				Map:             NewResultCollector[*Message](),
-				Filter:          NewResultCollector[*Message](),
-				FlatMap:         NewResultCollector[*Message](),
-				FlatMapIterable: NewResultCollector[*Message](),
-				Process:         NewResultCollector[*Message](),
-				ProcessError:    NewResultCollector[*Message](),
-				Split1:          NewResultCollector[*Message](),
-				Split2:          NewResultCollector[*Message](),
-				Merge:           NewResultCollector[*Message](),
-				CaseA:           NewResultCollector[*Message](),
-				CaseB:           NewResultCollector[*Message](),
-				DelayResult:     NewResultCollector[*Message](),
-				KeyBy:           NewResultCollector[datastruct.KeyValue[string, *Message]](),
-				Join:            NewResultCollector[*Message](),
-				JoinLeft:        NewResultCollector[*Message](),
-				JoinRight:       NewResultCollector[*Message](),
-				JoinOuter:       NewResultCollector[*Message](),
-				MultiJoin:       NewResultCollector[*Message](),
+				Map:               NewResultCollector[*Message](),
+				Filter:            NewResultCollector[*Message](),
+				FlatMap:           NewResultCollector[*Message](),
+				FlatMapIterable:   NewResultCollector[*Message](),
+				Process:           NewResultCollector[*Message](),
+				ProcessError:      NewResultCollector[*Message](),
+				Split1:            NewResultCollector[*Message](),
+				Split2:            NewResultCollector[*Message](),
+				Merge:             NewResultCollector[*Message](),
+				CaseA:             NewResultCollector[*Message](),
+				CaseB:             NewResultCollector[*Message](),
+				DelayResult:       NewResultCollector[*Message](),
+				KeyBy:             NewResultCollector[datastruct.KeyValue[string, *Message]](),
+				Join:              NewResultCollector[*Message](),
+				JoinLeft:          NewResultCollector[*Message](),
+				JoinRight:         NewResultCollector[*Message](),
+				JoinOuter:         NewResultCollector[*Message](),
+				MultiJoin:         NewResultCollector[*Message](),
 				LocalSource:       NewResultCollector[*Message](),
 				LocalSourceResult: NewResultCollector[*Message](),
 

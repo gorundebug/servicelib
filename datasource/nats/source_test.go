@@ -314,12 +314,14 @@ func (s *outputStream) SetSinkConsumer(c runtime.Consumer[int])              { s
 func (s *outputStream) ConsumeResult(_ context.Context, d sinknats.Delivery) { s.results <- d }
 
 type outputHandler struct {
-	payload         []byte
-	headers         native.Header
-	err             error
-	async           bool
-	deliveries      chan error
-	transportErrors chan error
+	beginErr            error
+	consumed, finalized atomic.Int32
+	payload             []byte
+	headers             native.Header
+	err                 error
+	async               bool
+	deliveries          chan error
+	transportErrors     chan error
 }
 
 func (h *outputHandler) OnError(_ context.Context, _ runtime.Stream, e error) {
@@ -328,10 +330,11 @@ func (h *outputHandler) OnError(_ context.Context, _ runtime.Stream, e error) {
 	}
 }
 func (*outputHandler) GetStreamID(context.Context, int) string { return "publication" }
-func (*outputHandler) BeginRequest(ctx context.Context, _ runtime.Stream) (context.Context, struct{}) {
-	return ctx, struct{}{}
+func (h *outputHandler) BeginRequest(ctx context.Context, _ runtime.Stream) (context.Context, struct{}, error) {
+	return ctx, struct{}{}, h.beginErr
 }
 func (h *outputHandler) ConsumeMessage(ctx context.Context, _ runtime.Stream, _ struct{}, v int, m *sinknats.SinkMessage[sinknats.Delivery]) error {
+	h.consumed.Add(1)
 	m.Data = []byte(strconv.Itoa(v))
 	m.Header = native.Header{"X-Test": []string{"preserved"}}
 	if h.payload != nil {
@@ -356,6 +359,7 @@ func (h *outputHandler) ConsumeMessage(ctx context.Context, _ runtime.Stream, _ 
 	return e
 }
 func (h *outputHandler) EndRequest(_ context.Context, _ runtime.Stream, e error, _ struct{}) {
+	h.finalized.Add(1)
 	h.err = e
 }
 
@@ -411,7 +415,7 @@ func TestNativeCoreAndJetStreamEndToEnd(t *testing.T) {
 			defer s.env.source.Stop(ctx)
 			out := &outputStream{env: s.env, results: make(chan sinknats.Delivery, 1)}
 			payload := []byte{0, 255, 128, 42, 0}
-			oh := &outputHandler{payload: payload, headers: native.Header{"X-Test": []string{"preserved", "second"}}}
+			oh := &outputHandler{beginErr: errors.New("reject before publication"), payload: payload, headers: native.Header{"X-Test": []string{"preserved", "second"}}}
 			pub, e := sinknats.MakeNATSEndpointConsumerWithResult[struct{}, int, sinknats.Delivery, error](out, oh)
 			if e != nil {
 				t.Fatal(e)
@@ -420,7 +424,15 @@ func TestNativeCoreAndJetStreamEndToEnd(t *testing.T) {
 				t.Fatal(e)
 			}
 			defer s.env.sink.Stop(ctx)
+			pub.Consume(ctx, -1)
+			if oh.consumed.Load() != 0 || oh.finalized.Load() != 0 {
+				t.Fatalf("rejected Begin: consume=%d end=%d", oh.consumed.Load(), oh.finalized.Load())
+			}
+			oh.beginErr = nil
 			pub.Consume(ctx, 42)
+			if oh.consumed.Load() != 1 || oh.finalized.Load() != 1 {
+				t.Fatalf("successful Begin: consume=%d end=%d", oh.consumed.Load(), oh.finalized.Load())
+			}
 			if oh.err != nil {
 				t.Fatal(oh.err)
 			}

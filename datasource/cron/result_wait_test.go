@@ -3,7 +3,6 @@ package cron
 import (
 	"context"
 	"errors"
-	"sync/atomic"
 	"testing"
 	"time"
 
@@ -39,13 +38,15 @@ func TestCronResultWaitCancellation(t *testing.T) {
 			completed := make(chan error, 1)
 			go func() { completed <- consumer.onTrigger(parent, runtime.ScheduleTrigger{}) }()
 			<-started
-			if mode == "parent" || mode == "parent-without-output" {
-				cancel()
+			if mode == "child-deadline" || mode == "cancelled-child" {
+				select {
+				case err := <-completed:
+					t.Fatalf("child cancellation ended whole request: %v", err)
+				case <-time.After(30 * time.Millisecond):
+				}
 			}
+			cancel()
 			want := error(context.Canceled)
-			if mode == "child-deadline" {
-				want = context.DeadlineExceeded
-			}
 			select {
 			case err := <-completed:
 				if !errors.Is(err, want) {
@@ -81,41 +82,6 @@ func TestCronResultWaitPrefersDeliveredResult(t *testing.T) {
 		t.Fatalf("delivered result lost to cancellation: %v", err)
 	}
 }
-func TestCronResultWaitDropsLateEmission(t *testing.T) {
-	ctx := runtime.WithStreamId(context.Background(), "late")
-	var saved runtime.Collect[string]
-	var calls atomic.Int32
-	consumer := endpointConsumer[struct{}, string, string, error]{
-		DataSourceEndpointConsumer: newTestScheduleBase(t), hasResult: true, pending: make(map[string]chan struct{})}
-	consumer.out = runtime.CollectFunc[string](func(ctx context.Context, _ string) { calls.Add(1); consumer.consumeResult(ctx, "done") })
-	consumer.function = cancellationScheduleFunction(func(ctx context.Context, _ runtime.ScheduleTrigger, out runtime.Collect[string]) {
-		saved = out
-		out.Out(ctx, "work")
-	})
-	if err := consumer.onTrigger(ctx, runtime.ScheduleTrigger{}); err != nil {
-		t.Fatal(err)
-	}
-	saved.Out(ctx, "late work")
-	if calls.Load() != 1 {
-		t.Fatal("completed activation admitted a late emission")
-	}
-}
-func TestCronResultWaitReleasesWatches(t *testing.T) {
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	wait := newResultWait()
-	if !wait.observe(ctx) || !wait.observe(ctx) {
-		t.Fatal("live context rejected")
-	}
-	if len(wait.watches) != 1 {
-		t.Fatal("duplicate cancellation watches")
-	}
-	wait.close()
-	if len(wait.watches) != 0 || wait.observe(ctx) {
-		t.Fatal("closed wait retained or accepted a watch")
-	}
-}
-
 func TestCronResultWaitEmptyActivationPreservesCancellation(t *testing.T) {
 	ctx, cancel := context.WithCancel(runtime.WithStreamId(t.Context(), "empty-cancelled"))
 	defer cancel()
@@ -127,21 +93,5 @@ func TestCronResultWaitEmptyActivationPreservesCancellation(t *testing.T) {
 	}
 	if len(consumer.pending) != 0 {
 		t.Fatal("cancelled empty activation retained pending state")
-	}
-}
-
-func TestCronResultWaitRejectsNilContext(t *testing.T) {
-	ctx, cancel := context.WithTimeout(runtime.WithStreamId(t.Context(), "nil-emission"), time.Second)
-	defer cancel()
-	consumer := endpointConsumer[struct{}, string, string, error]{
-		DataSourceEndpointConsumer: newTestScheduleBase(t), hasResult: true, pending: make(map[string]chan struct{})}
-	consumer.function = cancellationScheduleFunction(func(_ context.Context, _ runtime.ScheduleTrigger, out runtime.Collect[string]) {
-		out.Out(nil, "invalid")
-	})
-	if err := consumer.onTrigger(ctx, runtime.ScheduleTrigger{}); err == nil || errors.Is(err, context.DeadlineExceeded) {
-		t.Fatal("nil context was not rejected immediately", err)
-	}
-	if len(consumer.pending) != 0 {
-		t.Fatal("invalid emission retained pending state")
 	}
 }

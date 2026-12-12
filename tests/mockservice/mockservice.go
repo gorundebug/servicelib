@@ -12,13 +12,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"path"
 	"reflect"
 	"sync"
 	"sync/atomic"
 	"time"
-	"net/http"
 
 	"github.com/gorundebug/servicelib/datasink"
 	"github.com/gorundebug/servicelib/datasource"
@@ -306,8 +306,8 @@ func (ep *EndpointSink4) GetStreamID(_ context.Context, _ *RequestData) string {
 	return runtime.NewStreamID()
 }
 
-func (ep *EndpointSink4) BeginRequest(ctx context.Context, _ runtime.Stream) (context.Context, struct{}) {
-	return ctx, struct{}{}
+func (ep *EndpointSink4) BeginRequest(ctx context.Context, _ runtime.Stream) (context.Context, struct{}, error) {
+	return ctx, struct{}{}, nil
 }
 
 func (ep *EndpointSink4) ConsumeMessage(_ context.Context, _ runtime.Stream, _ struct{}, value *RequestData, _ runtime.Collect[error]) error {
@@ -335,8 +335,8 @@ func (ep *EndpointSink) GetStreamID(_ context.Context, _ *RequestData) string {
 	return runtime.NewStreamID()
 }
 
-func (ep *EndpointSink) BeginRequest(ctx context.Context, _ runtime.Stream) (context.Context, struct{}) {
-	return ctx, struct{}{}
+func (ep *EndpointSink) BeginRequest(ctx context.Context, _ runtime.Stream) (context.Context, struct{}, error) {
+	return ctx, struct{}{}, nil
 }
 
 func (ep *EndpointSink) ConsumeMessage(_ context.Context, _ runtime.Stream, _ struct{}, value *RequestData, _ runtime.Collect[error]) error {
@@ -364,8 +364,8 @@ func (ep *EndpointSinkSync) GetStreamID(_ context.Context, _ *RequestData) strin
 	return runtime.NewStreamID()
 }
 
-func (ep *EndpointSinkSync) BeginRequest(ctx context.Context, _ runtime.Stream) (context.Context, struct{}) {
-	return ctx, struct{}{}
+func (ep *EndpointSinkSync) BeginRequest(ctx context.Context, _ runtime.Stream) (context.Context, struct{}, error) {
+	return ctx, struct{}{}, nil
 }
 
 func (ep *EndpointSinkSync) ConsumeMessage(_ context.Context, _ runtime.Stream, _ struct{}, value *RequestData, _ runtime.Collect[error]) error {

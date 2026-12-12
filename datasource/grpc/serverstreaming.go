@@ -159,6 +159,7 @@ func (ec *serverStreamingEndpointConsumer[HandlerState, ReqT, ResR, T, R, E]) ha
 
 	handlerCtx, handlerState, err := ec.handler.BeginRequest(ctx, ec.sc)
 	if err != nil {
+		ec.Endpoint().OnBeginRequestFailed(ctx, err)
 		if span != nil {
 			tracing.SpanError(span, err)
 		}

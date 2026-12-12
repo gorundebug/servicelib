@@ -172,7 +172,11 @@ func TestQueryLifecycle(t *testing.T) {
 				cancel()
 			}
 			consumer.Consume(ctx, 42)
-			if handler.ends != 1 {
+			wantEnds := 1
+			if tc.beginError != nil {
+				wantEnds = 0
+			}
+			if handler.ends != wantEnds {
 				t.Fatalf("EndRequest calls: %d", handler.ends)
 			}
 			wantCalls := 1
@@ -194,10 +198,7 @@ func TestQueryLifecycle(t *testing.T) {
 			if len(stream.values) != len(expected) || (len(expected) > 0 && !reflect.DeepEqual(stream.values, expected)) {
 				t.Fatalf("results: %v expected %v", stream.values, expected)
 			}
-			wantErr := tc.beginError
-			if wantErr == nil {
-				wantErr = tc.executeError
-			}
+			wantErr := tc.executeError
 			if tc.canceled {
 				wantErr = context.Canceled
 			}

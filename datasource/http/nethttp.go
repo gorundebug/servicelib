@@ -437,6 +437,7 @@ func (ec *netHTTPEndpointTypedConsumer[HandlerState, ReqT, ResR, T, R, E]) serve
 	}
 	handlerCtx, handlerState, err := ec.handler.BeginRequest(reqCtx, ec.sc, data)
 	if err != nil {
+		ec.Endpoint().OnBeginRequestFailed(reqCtx, err)
 		if span != nil {
 			tracing.SpanError(span, err)
 		}

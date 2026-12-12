@@ -14,6 +14,7 @@ import (
 	"os"
 	"os/exec"
 	"strconv"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -67,10 +68,12 @@ func (s *outputStream) SetSinkConsumer(c runtime.Consumer[int])           { s.co
 func (s *outputStream) ConsumeResult(_ context.Context, m mapped)         { s.results <- m }
 
 type outputHandler struct {
-	sync       bool
-	onDelivery func()
-	ended      chan error
-	errors     chan error
+	beginErr            error
+	consumed, finalized atomic.Int32
+	sync                bool
+	onDelivery          func()
+	ended               chan error
+	errors              chan error
 }
 
 func (h *outputHandler) OnError(_ context.Context, _ runtime.Stream, e error) {
@@ -79,10 +82,11 @@ func (h *outputHandler) OnError(_ context.Context, _ runtime.Stream, e error) {
 	}
 }
 func (*outputHandler) GetStreamID(context.Context, int) string { return "publication" }
-func (*outputHandler) BeginRequest(ctx context.Context, _ runtime.Stream) (context.Context, struct{}) {
-	return ctx, struct{}{}
+func (h *outputHandler) BeginRequest(ctx context.Context, _ runtime.Stream) (context.Context, struct{}, error) {
+	return ctx, struct{}{}, h.beginErr
 }
 func (h *outputHandler) ConsumeMessage(ctx context.Context, _ runtime.Stream, _ struct{}, v int, m *sinkrabbit.SinkMessage[mapped]) error {
+	h.consumed.Add(1)
 	m.Message = rmq.NewMessage([]byte(strconv.Itoa(v)))
 	m.Message.ApplicationProperties = map[string]any{"application": "kept"}
 	m.Message.Properties = &amqp.MessageProperties{MessageID: "native-id", CorrelationID: "native-correlation"}
@@ -100,6 +104,7 @@ func (h *outputHandler) ConsumeMessage(ctx context.Context, _ runtime.Stream, _ 
 	return nil
 }
 func (h *outputHandler) EndRequest(_ context.Context, _ runtime.Stream, e error, _ struct{}) {
+	h.finalized.Add(1)
 	if h.ended != nil {
 		h.ended <- e
 	}
@@ -141,8 +146,17 @@ func TestNativeAsyncAcceptedMetadataAndDoneNotSettlement(t *testing.T) {
 	if e = s.env.source.Start(t.Context()); e != nil {
 		t.Fatal(e)
 	}
-	p, out := publisher(t, s, &outputHandler{})
+	oh := &outputHandler{beginErr: errors.New("reject before publication")}
+	p, out := publisher(t, s, oh)
+	p.Consume(t.Context(), -1)
+	if oh.consumed.Load() != 0 || oh.finalized.Load() != 0 {
+		t.Fatalf("rejected Begin: consume=%d end=%d", oh.consumed.Load(), oh.finalized.Load())
+	}
+	oh.beginErr = nil
 	p.Consume(t.Context(), 42)
+	if oh.consumed.Load() != 1 || oh.finalized.Load() != 1 {
+		t.Fatalf("successful Begin: consume=%d end=%d", oh.consumed.Load(), oh.finalized.Load())
+	}
 	result := receive(t, out.results)
 	if result.err != nil || result.delivery.Outcome != sinkrabbit.Accepted {
 		t.Fatalf("native publish outcome: %+v", result)

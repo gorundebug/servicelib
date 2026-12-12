@@ -194,11 +194,10 @@ Parallel branches, timeout paths, error streams — all visible as branches in t
 
 **Sinks** — HTTP · gRPC · Kafka · Local in-process
 
-Every connector follows the same lifecycle:
-
-```
-BeginRequest → ConsumeMessage → HandleResponse → EndRequest
-```
+A successful BeginRequest is followed by processing and exactly one EndRequest.
+A failed BeginRequest skips processing and EndRequest. Response and EOF hooks
+exist only where the transport requires them; Query uses Execute to emit 0..N
+results. Async broker acknowledgements can arrive after EndRequest.
 
 ---
 
@@ -362,3 +361,8 @@ Completion drops late results; it does not forcibly stop running branches.
 Business errors are ordinary graph values, not automatic `Consume` errors.
 
 See [SubStream: wiring, collectors, cancellation and Temporal](docs/substreams.md).
+
+## Endpoint lifecycle
+
+[Endpoint lifecycle](docs/endpoint-lifecycle.md) describes Begin rejection, successful completion, result callbacks,
+Query resources, asynchronous delivery and bounded shutdown across connectors.

@@ -10,9 +10,17 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/gorundebug/servicelib/runtime"
 	"github.com/gorundebug/servicelib/runtime/environment/tracing"
 	"github.com/gorundebug/servicelib/runtime/testtracing"
 )
+
+type privacyEndpoint struct {
+	runtime.InputEndpoint
+	failures int
+}
+
+func (ep *privacyEndpoint) OnBeginRequestFailed(context.Context, error) { ep.failures++ }
 
 type privatePathHandler struct {
 	EndpointHandler[int, int, int, int, int, error]
@@ -28,7 +36,8 @@ func (h *privatePathHandler) BeginRequest(ctx context.Context, _ StreamContext[i
 func TestHTTPInputTraceUsesConfiguredRouteBeforeAdmission(t *testing.T) {
 	recorder := testtracing.New()
 	handler := &privatePathHandler{seen: make(chan string, 2)}
-	consumer := &netHTTPEndpointTypedConsumer[int, int, int, int, int, error]{handler: handler, tracer: recorder.Tracer("privacy"), pathAttribute: tracing.StringAttr("path", "/notice/{id}")}
+	endpoint := &privacyEndpoint{}
+	consumer := &netHTTPEndpointTypedConsumer[int, int, int, int, int, error]{DataSourceEndpointConsumer: runtime.MakeDataSourceEndpointConsumer[int, int, error](endpoint, nil), handler: handler, tracer: recorder.Tracer("privacy"), pathAttribute: tracing.StringAttr("path", "/notice/{id}")}
 	server := httptest.NewServer(nethttp.HandlerFunc(func(w nethttp.ResponseWriter, r *nethttp.Request) {
 		consumer.serveHTTP(w, r.WithContext(tracing.EnableSampling(r.Context())))
 	}))
@@ -53,6 +62,9 @@ func TestHTTPInputTraceUsesConfiguredRouteBeforeAdmission(t *testing.T) {
 		if got := <-handler.seen; got != uri {
 			t.Fatal("request URI was changed")
 		}
+	}
+	if endpoint.failures != 2 {
+		t.Fatalf("Begin rejection diagnostics: %d", endpoint.failures)
 	}
 	spans := recorder.Spans()
 	if len(spans) != 2 {

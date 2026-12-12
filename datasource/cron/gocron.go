@@ -90,7 +90,7 @@ func (ec *endpointConsumer[HandlerState, T, R, E]) onTrigger(
 		return err
 	}
 	if !ec.hasResult {
-		return ec.invoke(ctx, trigger, ec.context(ec.out, nil), nil, nil)
+		return ec.invoke(ctx, trigger, ec.context(ec.out), nil, nil)
 	}
 	streamID, ok := runtime.StreamIdFromContext(ctx)
 	if !ok || streamID.GetID() == "" {
@@ -118,21 +118,13 @@ func (ec *endpointConsumer[HandlerState, T, R, E]) onTrigger(
 	}()
 
 	wait := newResultWait()
-	defer wait.close()
-	out := runtime.CollectFunc[T](func(emitted context.Context, value T) {
-		if wait.observe(emitted) {
-			ec.out.Out(emitted, value)
-		}
-	})
-	return ec.invoke(ctx, trigger, ec.context(out, wait), wait, done)
+	return ec.invoke(ctx, trigger, ec.context(ec.out), wait, done)
 }
 
-func (ec *endpointConsumer[HandlerState, T, R, E]) context(out runtime.Collect[T], wait *resultWait) StreamContext[T, R, E] {
+func (ec *endpointConsumer[HandlerState, T, R, E]) context(out runtime.Collect[T]) StreamContext[T, R, E] {
 	stream := ec.Stream()
 	errors := runtime.CollectFunc[E](func(ctx context.Context, value E) {
-		if wait == nil || wait.observe(ctx) {
-			stream.GetErrorStream().Consume(ctx, value)
-		}
+		stream.GetErrorStream().Consume(ctx, value)
 	})
 	return runtime.MakeStreamContext[T, R, E](stream, stream.GetResultStream(), out, errors)
 }
@@ -142,11 +134,14 @@ func (ec *endpointConsumer[HandlerState, T, R, E]) invoke(ctx context.Context, t
 	if err != nil {
 		// Like other input handlers, a rejected BeginRequest owns cleanup of
 		// resources it acquired before returning its error.
+		if endpoint := ec.endpoint(); endpoint != nil {
+			endpoint.OnBeginRequestFailed(ctx, err)
+		}
 		return err
 	}
 	defer func() {
-		if wait != nil {
-			wait.close()
+		if err != nil {
+			sc.Logger.Error(work, "schedule request failed", log.Err(err))
 		}
 		ec.function.EndRequest(work, sc, err, state)
 	}()

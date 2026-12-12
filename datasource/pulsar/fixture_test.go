@@ -12,6 +12,7 @@ import (
 	"github.com/gorundebug/servicelib/runtime/environment/tracing"
 	"github.com/stretchr/testify/require"
 	"net/http"
+	"os"
 	"testing"
 	"time"
 )
@@ -140,7 +141,11 @@ func fixture(t *testing.T, url string, result bool) (*inputStream, *config.Pulsa
 	request("POST", "/admin/v2/namespaces/"+ns+"/autoSubscriptionCreation", map[string]interface{}{"allowAutoSubscriptionCreation": false})
 	ep := &config.PulsarEndpointConfig{ID: 2, Name: "input", IdDataConnector: 1, Enabled: true, Topic: "persistent://" + ns + "/events", SubscriptionName: "workers", CreateTopic: true, CreateSubscription: true, ReceiverQueueSize: 1}
 	out := &config.PulsarEndpointConfig{ID: 3, Name: "output", IdDataConnector: 1, Enabled: true, Topic: ep.Topic, CreateTopic: true}
-	cfg, e := config.NewRuntimeConfig(fixtureConfig{dc: &config.PulsarDataConnectorConfig{ID: 1, Name: "pulsar", Servers: []string{"pulsar://127.0.0.1:16650"}, AdminURL: url, OperationTimeoutMs: 2000}, endpoints: []config.EndpointConfig{ep, out}})
+	brokerURL := os.Getenv("PULSAR_TEST_URL")
+	if brokerURL == "" {
+		brokerURL = "pulsar://127.0.0.1:16650"
+	}
+	cfg, e := config.NewRuntimeConfig(fixtureConfig{dc: &config.PulsarDataConnectorConfig{ID: 1, Name: "pulsar", Servers: []string{brokerURL}, AdminURL: url, OperationTimeoutMs: 2000}, endpoints: []config.EndpointConfig{ep, out}})
 	if e != nil {
 		t.Fatal(e)
 	}

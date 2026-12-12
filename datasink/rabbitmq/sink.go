@@ -22,7 +22,7 @@ import (
 type EndpointHandler[H, T, R any] interface {
 	OnError(context.Context, runtime.Stream, error)
 	GetStreamID(context.Context, T) string
-	BeginRequest(context.Context, runtime.Stream) (context.Context, H)
+	BeginRequest(context.Context, runtime.Stream) (context.Context, H, error)
 	ConsumeMessage(context.Context, runtime.Stream, H, T, *SinkMessage[R]) error
 	EndRequest(context.Context, runtime.Stream, error, H)
 }
@@ -403,7 +403,14 @@ func (ec *consumer[H, T, R]) Consume(ctx context.Context, value T) {
 	ctx, cancel := context.WithCancel(ctx)
 	stop := context.AfterFunc(ep.ctx, cancel)
 	hc := runtime.WithStreamId(ctx, ec.handler.GetStreamID(ctx, value))
-	hc, state := ec.handler.BeginRequest(hc, ec.stream)
+	hc, state, err := ec.handler.BeginRequest(hc, ec.stream)
+	if err != nil {
+		stop()
+		cancel()
+		ep.OnBeginRequestFailed(ctx, err)
+		ec.complete(ctx, value, err)
+		return
+	}
 	if hc == nil {
 		hc = ctx
 	}
@@ -425,7 +432,7 @@ func (ec *consumer[H, T, R]) Consume(ctx context.Context, value T) {
 		defer scancel()
 		return ep.publish(sendCtx, m)
 	}}
-	err := ec.handler.ConsumeMessage(hc, ec.stream, state, value, msg)
+	err = ec.handler.ConsumeMessage(hc, ec.stream, state, value, msg)
 	ec.handler.EndRequest(hc, ec.stream, err, state)
 	ep.OnRequestEnd(hc, start, err)
 	ec.complete(ctx, value, err)

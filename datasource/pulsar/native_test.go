@@ -2,6 +2,7 @@ package pulsar
 
 import (
 	"context"
+	"errors"
 	sinkpulsar "github.com/gorundebug/servicelib/datasink/pulsar"
 	"github.com/gorundebug/servicelib/internal/pulsarclient"
 	"github.com/gorundebug/servicelib/runtime"
@@ -11,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"os"
 	"strconv"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -33,10 +35,12 @@ func (s *outputStream) SetSinkConsumer(c runtime.Consumer[int])           { s.co
 func (s *outputStream) ConsumeResult(_ context.Context, m mapped)         { s.results <- m }
 
 type outputHandler struct {
-	sync       bool
-	onDelivery func()
-	ended      chan error
-	errors     chan error
+	beginErr            error
+	consumed, finalized atomic.Int32
+	sync                bool
+	onDelivery          func()
+	ended               chan error
+	errors              chan error
 }
 
 func (h *outputHandler) OnError(_ context.Context, _ runtime.Stream, e error) {
@@ -45,10 +49,11 @@ func (h *outputHandler) OnError(_ context.Context, _ runtime.Stream, e error) {
 	}
 }
 func (*outputHandler) GetStreamID(context.Context, int) string { return "publication" }
-func (*outputHandler) BeginRequest(ctx context.Context, _ runtime.Stream) (context.Context, struct{}) {
-	return ctx, struct{}{}
+func (h *outputHandler) BeginRequest(ctx context.Context, _ runtime.Stream) (context.Context, struct{}, error) {
+	return ctx, struct{}{}, h.beginErr
 }
 func (h *outputHandler) ConsumeMessage(ctx context.Context, _ runtime.Stream, _ struct{}, v int, m *sinkpulsar.SinkMessage[mapped]) error {
+	h.consumed.Add(1)
 	m.Message.Payload = []byte(strconv.Itoa(v))
 	if h.sync {
 		d, e := m.SendSync(ctx)
@@ -64,6 +69,7 @@ func (h *outputHandler) ConsumeMessage(ctx context.Context, _ runtime.Stream, _ 
 	return nil
 }
 func (h *outputHandler) EndRequest(_ context.Context, _ runtime.Stream, e error, _ struct{}) {
+	h.finalized.Add(1)
 	if h.ended != nil {
 		h.ended <- e
 	}
@@ -99,13 +105,20 @@ func TestNativeGraphCallbacksAndSettlement(t *testing.T) {
 			require.NoError(t, err)
 			s.emit = func(ctx context.Context, v int) { s.result.Consume(ctx, v) }
 			out := &outputStream{env: s.env, results: make(chan mapped, 1)}
-			publisher, err := sinkpulsar.MakePulsarEndpointConsumerWithResult[struct{}, int, mapped, error](out, &outputHandler{})
+			oh := &outputHandler{beginErr: errors.New("reject before publication")}
+			publisher, err := sinkpulsar.MakePulsarEndpointConsumerWithResult[struct{}, int, mapped, error](out, oh)
 			require.NoError(t, err)
 			require.NoError(t, s.env.source.Start(ctx))
 			defer s.env.source.Stop(ctx)
 			require.NoError(t, s.env.sink.Start(ctx))
 			defer s.env.sink.Stop(ctx)
+			publisher.Consume(ctx, -1)
+			require.Zero(t, oh.consumed.Load())
+			require.Zero(t, oh.finalized.Load())
+			oh.beginErr = nil
 			publisher.Consume(ctx, 42)
+			require.Equal(t, int32(1), oh.consumed.Load())
+			require.Equal(t, int32(1), oh.finalized.Load())
 			result := receive(t, out.results)
 			require.NoError(t, result.err)
 			require.Equal(t, sinkpulsar.Accepted, result.delivery.Outcome)

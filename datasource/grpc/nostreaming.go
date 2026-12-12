@@ -190,6 +190,7 @@ func (ec *noStreamingEndpointConsumer[HandlerState, ReqT, ResR, T, R, E]) handle
 	sender := &unarySender[R, ResR]{ch: replyCh, span: span}
 	handlerCtx, handlerState, err := ec.handler.BeginRequest(ctx, ec.sc)
 	if err != nil {
+		ec.Endpoint().OnBeginRequestFailed(ctx, err)
 		if span != nil {
 			tracing.SpanError(span, err)
 		}

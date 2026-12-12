@@ -27,7 +27,7 @@ import (
 // framework adapter and do not alter the target graph node.
 type EndpointHandler[HandlerState, T any] interface {
 	GetMessageID(context.Context, runtime.Stream, HandlerState, T) string
-	BeginRequest(context.Context, runtime.Stream) (context.Context, HandlerState)
+	BeginRequest(context.Context, runtime.Stream) (context.Context, HandlerState, error)
 	EndRequest(context.Context, runtime.Stream, error, HandlerState)
 }
 
@@ -52,8 +52,8 @@ func (directEndpointHandler[T]) GetMessageID(
 func (directEndpointHandler[T]) BeginRequest(
 	ctx context.Context,
 	_ runtime.Stream,
-) (context.Context, struct{}) {
-	return ctx, struct{}{}
+) (context.Context, struct{}, error) {
+	return ctx, struct{}{}, nil
 }
 
 func (directEndpointHandler[T]) EndRequest(
@@ -134,10 +134,23 @@ func (ec *endpointConsumer[HandlerState, T, R, E]) submit(ctx context.Context, v
 		ctx, span = ec.tracer.Start(ctx, "temporal.output", ec.spanAttributes[:]...)
 		defer span.End()
 	}
-	handlerCtx, state := ec.handler.BeginRequest(ctx, ec.stream.Stream())
+	handlerCtx, state, err := ec.handler.BeginRequest(ctx, ec.stream.Stream())
+	if err != nil {
+		if span != nil {
+			tracing.SpanError(span, err)
+		}
+		ec.endpoint.OnBeginRequestFailed(ctx, err)
+		if ec.done != nil {
+			var result R
+			ec.done(ctx, value, result, err)
+		}
+		if ec.sinkDone != nil {
+			ec.sinkDone.Done(ctx, value, err)
+		}
+		return
+	}
 	start := ec.endpoint.OnRequestStart(handlerCtx)
 	var resultValue R
-	var err error
 	defer func() {
 		ec.handler.EndRequest(handlerCtx, ec.stream.Stream(), err, state)
 		ec.endpoint.OnRequestEnd(handlerCtx, start, err)

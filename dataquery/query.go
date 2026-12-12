@@ -5,7 +5,9 @@ package dataquery
 import (
 	"context"
 	"fmt"
+
 	"github.com/gorundebug/servicelib/runtime"
+	"github.com/gorundebug/servicelib/runtime/environment/log"
 	"github.com/gorundebug/servicelib/runtime/environment/metrics"
 	"time"
 )
@@ -17,14 +19,14 @@ import (
 type StreamContext[T, R, E any] = runtime.SinkStreamContext[T, R, E]
 
 // EndpointHandler owns application state for one invocation. EndRequest is
-// called once, including after BeginRequest fails, with the returned state and
+// called once after a successful BeginRequest, with the returned state and
 // error. It maps errors through sc.ErrorCollect and may emit an application
 // completion through sc.Collect. No automatic completion value is emitted.
 //
 // Callbacks for one invocation are sequential. The context and its collectors
 // must not be retained beyond EndRequest; emitted downstream work may continue.
-// A failed BeginRequest must return a usable context and clean up resources not
-// represented by its returned state. Cancellation is never detached.
+// A failed BeginRequest cleans up all resources it acquired; Execute and
+// EndRequest are not called. Cancellation is never detached.
 type EndpointHandler[HandlerState, T, R, E any] interface {
 	BeginRequest(context.Context, StreamContext[T, R, E]) (context.Context, HandlerState, error)
 	EndRequest(ctx context.Context, sc StreamContext[T, R, E], err error, state HandlerState)
@@ -107,6 +109,11 @@ func (c *endpointConsumer[HandlerState, T, R, E]) Consume(ctx context.Context, v
 		if err == nil {
 			err = fmt.Errorf("query BeginRequest returned a nil context")
 		}
+	}
+	if err != nil {
+		outcome = err
+		sc.Log().Error(ctx, "Query BeginRequest failed", log.Err(err))
+		return
 	}
 	if err == nil {
 		err = handlerCtx.Err()

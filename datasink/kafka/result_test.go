@@ -8,6 +8,7 @@ import (
 	"github.com/IBM/sarama"
 	"github.com/gorundebug/servicelib/runtime"
 	"github.com/gorundebug/servicelib/runtime/config"
+	"github.com/gorundebug/servicelib/runtime/environment/log"
 	"github.com/gorundebug/servicelib/runtime/environment/metrics"
 	"github.com/gorundebug/servicelib/runtime/environment/tracing"
 )
@@ -35,6 +36,7 @@ type resultEnvironment struct {
 }
 
 func (e *resultEnvironment) RuntimeConfig() *config.RuntimeConfig { return e.cfg }
+func (e *resultEnvironment) Log() log.Logger                      { return log.NoopLogger{} }
 func (e *resultEnvironment) Metrics() metrics.Metrics {
 	return metrics.NewNoopMetricsEngine().Metrics()
 }
@@ -90,20 +92,23 @@ type plainTestStream struct {
 func (s *plainTestStream) GetErrorStream() runtime.TypedConsumedStream[delivery] { return &s.errors }
 
 type deliveryHandler struct {
-	mode   string
-	ended  int
-	endErr error
+	mode     string
+	ended    int
+	endErr   error
+	beginErr error
+	consumed int
 }
 
 func (*deliveryHandler) GetStreamID(context.Context, int) string { return "request" }
-func (*deliveryHandler) BeginRequest(ctx context.Context, _ runtime.Stream) (context.Context, struct{}) {
-	return ctx, struct{}{}
+func (h *deliveryHandler) BeginRequest(ctx context.Context, _ runtime.Stream) (context.Context, struct{}, error) {
+	return ctx, struct{}{}, h.beginErr
 }
 func (h *deliveryHandler) EndRequest(_ context.Context, _ runtime.Stream, err error, _ struct{}) {
 	h.ended++
 	h.endErr = err
 }
 func (h *deliveryHandler) ConsumeMessage(ctx context.Context, _ runtime.Stream, _ struct{}, v int, msg *SinkMessage[delivery]) error {
+	h.consumed++
 	msg.Key = []byte("key")
 	msg.Value = []byte("value")
 	switch h.mode {
@@ -235,5 +240,26 @@ func TestKafkaSinkResultCancellation(t *testing.T) {
 	}
 	if stream.output.contexts[0].Err() != context.Canceled {
 		t.Fatal("result replaced caller context")
+	}
+}
+
+func TestKafkaSinkRejectedBeginDoesNotSendOrFinalize(t *testing.T) {
+	stream, ds := resultFixture(t)
+	handler := &deliveryHandler{beginErr: errors.New("reject")}
+	ds.send = func(context.Context, *sarama.ProducerMessage) { t.Fatal("send after rejected Begin") }
+	consumer, err := MakeSaramaKafkaEndpointConsumerWithResult[struct{}, int, delivery, error](stream, handler)
+	if err != nil {
+		t.Fatal(err)
+	}
+	consumer.Consume(t.Context(), 7)
+	if handler.consumed != 0 || handler.ended != 0 {
+		t.Fatalf("consume=%d end=%d", handler.consumed, handler.ended)
+	}
+	// A rejected invocation must not poison the endpoint for the next message.
+	handler.beginErr = nil
+	handler.mode = "skip"
+	consumer.Consume(t.Context(), 8)
+	if handler.consumed != 1 || handler.ended != 1 {
+		t.Fatalf("consume=%d end=%d", handler.consumed, handler.ended)
 	}
 }

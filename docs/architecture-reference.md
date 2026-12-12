@@ -118,6 +118,9 @@ DataConnector.Stop(ctx)  → foreach Endpoint.Stop(ctx) [concurrent, with WaitGr
 
 ## EndpointHandler Lifecycle by Connector Type
 
+The [common lifecycle contract](endpoint-lifecycle.md) governs rejection,
+completion, callbacks, cancellation and shutdown for every connector below.
+
 ### HTTP Source (`datasource/http`) — incoming requests
 ```
 BeginRequest(ctx, sc, HandlerData) → (ctx, HandlerState, error)
@@ -158,7 +161,7 @@ EndRequest(ctx, sc, err, state)
 ### Kafka / LocalSink (`datasink/kafka`, `datasink/localsink`)
 ```
 GetStreamID(ctx, T) → string
-BeginRequest(ctx, stream) → (ctx, HandlerState)   ← no error return
+BeginRequest(ctx, stream) → (ctx, HandlerState, error)
 ConsumeMessage(ctx, stream, state, T, Collect[R]) → error
 EndRequest(ctx, stream, err, state)
 ```

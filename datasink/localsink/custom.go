@@ -26,9 +26,8 @@ import (
 // GetStreamID returns the logical stream identifier for the incoming value.
 // It is used to correlate related messages.
 //
-// BeginRequest initialises per-message handler state. Unlike gRPC sink handlers,
-// BeginRequest does not return an error; the framework always proceeds to
-// ConsumeMessage. Use the returned context to carry per-request values.
+// BeginRequest initialises per-message state. On failure it releases any
+// partially acquired resources; ConsumeMessage and EndRequest are not called. Use the returned context to carry per-request values.
 //
 // ConsumeMessage processes value T. Push results back into the pipeline by calling
 // resultStream.Out. Returning a non-nil error passes it to EndRequest.
@@ -37,7 +36,7 @@ import (
 // returned by ConsumeMessage, or nil on success. EndRequest does not return an error.
 type EndpointHandler[HandlerState, T, R any] interface {
 	GetStreamID(ctx context.Context, value T) string
-	BeginRequest(ctx context.Context, stream runtime.Stream) (context.Context, HandlerState)
+	BeginRequest(ctx context.Context, stream runtime.Stream) (context.Context, HandlerState, error)
 	ConsumeMessage(ctx context.Context, stream runtime.Stream, handlerState HandlerState, value T, resultStream runtime.Collect[R]) error
 	EndRequest(ctx context.Context, stream runtime.Stream, err error, handlerState HandlerState)
 }
@@ -145,13 +144,23 @@ func (ep *typedCustomEndpointConsumer[HandlerState, T, R]) Consume(ctx context.C
 	if span != nil {
 		tracing.SpanAttrs(span, tracing.StringAttr("stream_id", streamID))
 	}
-	handlerCtx, handlerState := ep.handler.BeginRequest(handlerCtx, stream)
+	handlerCtx, handlerState, err := ep.handler.BeginRequest(handlerCtx, stream)
+	if err != nil {
+		if span != nil {
+			tracing.SpanError(span, err)
+		}
+		ep.Endpoint().OnBeginRequestFailed(ctx, err)
+		if ep.sinkCallback != nil {
+			ep.sinkCallback.Done(ctx, value, err)
+		}
+		return
+	}
 	if span != nil {
 		span.AddEvent("begin_request")
 	}
 	startTime := ep.Endpoint().OnRequestStart(handlerCtx)
 	rs := &collector[R]{consumer: stream.GetErrorStream()}
-	err := ep.handler.ConsumeMessage(handlerCtx, stream, handlerState, value, rs)
+	err = ep.handler.ConsumeMessage(handlerCtx, stream, handlerState, value, rs)
 	if err != nil {
 		if span != nil {
 			tracing.SpanError(span, err)

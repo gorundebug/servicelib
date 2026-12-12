@@ -158,6 +158,7 @@ func (ec *bidiStreamingEndpointConsumer[HandlerState, ReqT, ResR, T, R, E]) hand
 
 	handlerCtx, handlerState, err := ec.handler.BeginRequest(ctx, ec.sc)
 	if err != nil {
+		ec.Endpoint().OnBeginRequestFailed(ctx, err)
 		if span != nil {
 			tracing.SpanError(span, err)
 		}

@@ -61,7 +61,7 @@ func TestScheduleLifecycleOwnsContextUntilActualResult(t *testing.T) {
 			if err != nil || ctx.Err() != nil {
 				t.Error("successful call cancelled before EndRequest", err)
 			}
-			// Late emission during teardown must not reopen an ended activation.
+			// EndRequest may emit; it must not start another completion wait.
 			sc.Collect(ctx, "late")
 			state.cancel()
 		},
@@ -95,7 +95,7 @@ func TestScheduleLifecycleOwnsContextUntilActualResult(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("correlated result did not complete invocation")
 	}
-	if ends.Load() != 1 || emits.Load() != 1 || !errors.Is(work.Err(), context.Canceled) || parent.Err() != nil {
+	if ends.Load() != 1 || emits.Load() != 2 || !errors.Is(work.Err(), context.Canceled) || parent.Err() != nil {
 		t.Fatal("request cleanup/lifetime/late emission incorrect", ends.Load(), emits.Load(), work.Err())
 	}
 }
