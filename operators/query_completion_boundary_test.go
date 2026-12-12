@@ -9,6 +9,7 @@ import (
 	"github.com/gorundebug/servicelib/dataquery"
 	"github.com/gorundebug/servicelib/runtime"
 	"github.com/gorundebug/servicelib/runtime/config"
+	"github.com/gorundebug/servicelib/runtime/environment/log"
 	"github.com/stretchr/testify/require"
 )
 
@@ -21,10 +22,14 @@ func (c *queryBoundaryConfig) GetLinks() []*config.LinkConfig { return c.links }
 
 type queryBoundaryHandler struct{ ended chan struct{} }
 
-func (*queryBoundaryHandler) BeginRequest(ctx context.Context, _ runtime.Stream) (context.Context, int, error) {
+type queryBoundaryEnvironment struct{ processErrorEnvironment }
+
+func (*queryBoundaryEnvironment) Log() log.Logger { return log.NoopLogger{} }
+
+func (*queryBoundaryHandler) BeginRequest(ctx context.Context, _ dataquery.StreamContext[int, int, error]) (context.Context, int, error) {
 	return ctx, 0, nil
 }
-func (h *queryBoundaryHandler) EndRequest(_ context.Context, _ runtime.Stream, _ int, err error, _ runtime.Collect[int], _ runtime.Collect[error]) {
+func (h *queryBoundaryHandler) EndRequest(_ context.Context, _ dataquery.StreamContext[int, int, error], err error, _ int) {
 	if err != nil {
 		panic(err)
 	}
@@ -47,7 +52,7 @@ func TestQueryEndRequestDoesNotWaitForParallelDownstream(t *testing.T) {
 	}
 	rc, err := config.NewRuntimeConfig(cfg)
 	require.NoError(t, err)
-	env := &processErrorEnvironment{}
+	env := &queryBoundaryEnvironment{}
 	defer env.parallel.Wait()
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
@@ -66,8 +71,8 @@ func TestQueryEndRequestDoesNotWaitForParallelDownstream(t *testing.T) {
 	}))
 	require.NoError(t, err)
 	handler := &queryBoundaryHandler{ended: make(chan struct{})}
-	_, err = dataquery.MakeEndpointConsumer(query, handler, func(call context.Context, _, value int, out runtime.Collect[int]) error {
-		out.Out(call, value)
+	_, err = dataquery.MakeEndpointConsumer(query, handler, func(call context.Context, sc dataquery.StreamContext[int, int, error], _, value int) error {
+		sc.Collect(call, value)
 		return nil
 	})
 	require.NoError(t, err)

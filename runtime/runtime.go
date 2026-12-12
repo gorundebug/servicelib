@@ -47,7 +47,7 @@ type ServiceLoader interface {
 }
 
 type ServiceExecutionRuntime interface {
-	updateConfig(config *config.RuntimeConfig)
+	updateConfig(ctx context.Context, config *config.RuntimeConfig)
 	initRuntime(
 		ctx context.Context,
 		name string,
@@ -322,7 +322,7 @@ func (l *serviceLoader[Environment, Cfg]) init(
 						if l.configReloadSuccessCounter != nil {
 							l.configReloadSuccessCounter.Inc(ctx)
 						}
-						l.service.GetRuntime().updateConfig(newRuntimeCfg)
+						l.service.GetRuntime().updateConfig(ctx, newRuntimeCfg)
 					}
 				case err, ok := <-l.watcher.Errors:
 					if ok {

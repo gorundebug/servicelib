@@ -89,6 +89,10 @@ type mockServiceEnvironment struct {
 	m          metrics.Metrics
 }
 
+func (*mockServiceEnvironment) RegisterConfigListener(environment.ConfigListener) {
+	panic("config subscriptions are not used by this storage fixture")
+}
+
 func newMockEnv(name string, m metrics.Metrics) *mockServiceEnvironment {
 	return &mockServiceEnvironment{
 		serviceCfg: &config.ServiceConfig{Name: name},

@@ -36,6 +36,10 @@ import (
 var _ RuntimeEnvironment = (*ServiceApp)(nil)
 
 type ServiceApp struct {
+	configNotificationMu  sync.Mutex
+	configListenersMu     sync.Mutex
+	configListeners       []environment.ConfigListener
+	configListenersClosed bool
 	id                    int
 	config                atomic.Pointer[config.RuntimeConfig]
 	environment           RuntimeEnvironment
@@ -88,9 +92,51 @@ func (app *ServiceApp) GetRuntime() ServiceExecutionRuntime {
 	return app
 }
 
-func (app *ServiceApp) updateConfig(cfg *config.RuntimeConfig) {
+// RegisterConfigListener registers a service-lifetime observer. Registration does
+// not replay the current config: the maker already receives its initial config.
+func (app *ServiceApp) RegisterConfigListener(listener environment.ConfigListener) {
+	if listener == nil {
+		panic("nil config listener")
+	}
+	app.configListenersMu.Lock()
+	defer app.configListenersMu.Unlock()
+	if app.configListenersClosed {
+		panic("config listener registered after service stop")
+	}
+	app.configListeners = append(app.configListeners, listener)
+}
+
+func (app *ServiceApp) updateConfig(ctx context.Context, cfg *config.RuntimeConfig) {
+	app.configNotificationMu.Lock()
+	defer app.configNotificationMu.Unlock()
 	app.config.Store(cfg)
 	app.environment.ReloadConfig()
+	app.configListenersMu.Lock()
+	listeners := append([]environment.ConfigListener(nil), app.configListeners...)
+	closed := app.configListenersClosed
+	app.configListenersMu.Unlock()
+	if closed {
+		return
+	}
+	for _, listener := range listeners {
+		func() {
+			defer func() {
+				if failure := recover(); failure != nil {
+					app.environment.Log().Error(ctx, "config listener failed", log.Err(fmt.Errorf("%v", failure)))
+				}
+			}()
+			listener(cfg)
+		}()
+	}
+}
+
+func (app *ServiceApp) closeConfigListeners() {
+	app.configNotificationMu.Lock()
+	defer app.configNotificationMu.Unlock()
+	app.configListenersMu.Lock()
+	defer app.configListenersMu.Unlock()
+	app.configListenersClosed = true
+	app.configListeners = nil
 }
 
 func (app *ServiceApp) ServiceConfig() *config.ServiceConfig {
@@ -655,6 +701,7 @@ func (app *ServiceApp) Stop(ctx context.Context) {
 }
 
 func (app *ServiceApp) stopInOrder(ctx context.Context) {
+	app.closeConfigListeners()
 	serviceConfig := app.ServiceConfig()
 
 	sourceWG := sync.WaitGroup{}

@@ -38,7 +38,12 @@ type Lifecycle interface {
 	Stop(ctx context.Context)
 }
 
+// ConfigListener observes a successfully published, read-only configuration snapshot.
+// Listeners run synchronously and live for the lifetime of the service.
+type ConfigListener func(*config.RuntimeConfig)
+
 type ServiceEnvironment interface {
+	RegisterConfigListener(listener ConfigListener)
 	RuntimeConfig() *config.RuntimeConfig
 	ServiceConfig() *config.ServiceConfig
 	Metrics() metrics.Metrics
