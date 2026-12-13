@@ -15,8 +15,8 @@ import (
 	"context"
 	"net/http"
 	"reflect"
-	"time"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -52,7 +52,7 @@ func (c *testConnectorConfig) GetPools() []*config.PoolConfig     { return nil }
 func (c *testConnectorConfig) GetLinks() []*config.LinkConfig     { return nil }
 func (c *testConnectorConfig) GetModules() []*config.ModuleConfig { return nil }
 func (c *testConnectorConfig) GetTypes() []*config.TypeConfig     { return nil }
-func (c *testConnectorConfig) GetProperty(string) interface{}     { return nil }
+func (c *testConnectorConfig) Properties() config.Properties      { return config.Properties{} }
 func (c *testConnectorConfig) ApplyEnvironment() error            { return nil }
 
 // ── mockRuntimeEnv ─────────────────────────────────────────────────────��──────

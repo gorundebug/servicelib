@@ -9,6 +9,7 @@ package config
 
 import (
 	"fmt"
+	"sync/atomic"
 
 	"github.com/gorundebug/servicelib/api"
 )
@@ -22,29 +23,21 @@ type Config interface {
 	GetLinks() []*LinkConfig
 	GetModules() []*ModuleConfig
 	GetTypes() []*TypeConfig
-	GetProperty(name string) interface{}
+	Properties() Properties
 	ApplyEnvironment() error
 }
 
 type PoolConfig struct {
-	ExecutorsCount int                    `yaml:"executorsCount" mapstructure:"executorsCount"`
-	QueueCapacity  int                    `yaml:"queueCapacity" mapstructure:"queueCapacity"`
-	Name           string                 `yaml:"name" mapstructure:"name"`
-	Properties     map[string]interface{} `yaml:",inline" mapstructure:",remain"`
-}
-
-func (s *PoolConfig) GetProperty(name string) interface{} {
-	return s.Properties[name]
+	ExecutorsCount int    `yaml:"executorsCount" mapstructure:"executorsCount" json:"executorsCount"`
+	QueueCapacity  int    `yaml:"queueCapacity" mapstructure:"queueCapacity" json:"queueCapacity"`
+	Name           string `yaml:"name" mapstructure:"name" json:"name"`
+	PropertyHolder `yaml:"-" mapstructure:"-" json:"-"`
 }
 
 type ModuleConfig struct {
-	Name       string                 `yaml:"name" mapstructure:"name"`
-	Path       string                 `yaml:"path" mapstructure:"path"`
-	Properties map[string]interface{} `yaml:",inline" mapstructure:",remain"`
-}
-
-func (s *ModuleConfig) GetProperty(name string) interface{} {
-	return s.Properties[name]
+	Name           string `yaml:"name" mapstructure:"name" json:"name"`
+	Path           string `yaml:"path" mapstructure:"path" json:"path"`
+	PropertyHolder `yaml:"-" mapstructure:"-" json:"-"`
 }
 
 var transformationNameMap = map[api.TransformationType]string{
@@ -74,31 +67,27 @@ func GetTransformationName(t api.TransformationType) string {
 }
 
 type ServiceConfig struct {
-	Color                  string                     `yaml:"color" mapstructure:"color"`
-	DefaultCallSemantics   *CallSemanticsGroup        `yaml:"defaultCallSemantics,omitempty" mapstructure:"defaultCallSemantics"`
-	DefaultGrpcTimeout     int                        `yaml:"defaultGrpcTimeout,omitempty" mapstructure:"defaultGrpcTimeout"`
-	Environment            api.Environment            `yaml:"environment" mapstructure:"environment"`
-	GolangVersion          string                     `yaml:"golangVersion,omitempty" mapstructure:"golangVersion"`
-	GrpcHost               string                     `yaml:"grpcHost" mapstructure:"grpcHost"`
-	GrpcPort               int                        `yaml:"grpcPort" mapstructure:"grpcPort"`
-	HttpHost               string                     `yaml:"httpHost" mapstructure:"httpHost"`
-	HttpPort               int                        `yaml:"httpPort" mapstructure:"httpPort"`
-	ID                     int                        `yaml:"id" mapstructure:"id"`
-	LogLevel               api.LogLevel               `yaml:"logLevel,omitempty" mapstructure:"logLevel"`
-	MetricsHandler         string                     `yaml:"metricsHandler" mapstructure:"metricsHandler"`
-	StartupHandler         string                     `yaml:"startupHandler" mapstructure:"startupHandler"`
-	ReadinessHandler       string                     `yaml:"readinessHandler" mapstructure:"readinessHandler"`
-	LivenessHandler        string                     `yaml:"livenessHandler" mapstructure:"livenessHandler"`
-	KubernetesWorkloadType api.KubernetesWorkloadType `yaml:"kubernetesWorkloadType" mapstructure:"kubernetesWorkloadType"`
-	ModulePath             string                     `yaml:"modulePath,omitempty" mapstructure:"modulePath"`
-	Name                   string                     `yaml:"name" mapstructure:"name"`
-	ShutdownTimeout        int                        `yaml:"shutdownTimeout" mapstructure:"shutdownTimeout"`
-	StatusHandler          string                     `yaml:"statusHandler" mapstructure:"statusHandler"`
-	Properties             map[string]interface{}     `yaml:",inline" mapstructure:",remain"`
-}
-
-func (s *ServiceConfig) GetProperty(name string) interface{} {
-	return s.Properties[name]
+	Color                  string                     `yaml:"color" mapstructure:"color" json:"color"`
+	DefaultCallSemantics   *CallSemanticsGroup        `yaml:"defaultCallSemantics,omitempty" mapstructure:"defaultCallSemantics" json:"defaultCallSemantics"`
+	DefaultGrpcTimeout     int                        `yaml:"defaultGrpcTimeout,omitempty" mapstructure:"defaultGrpcTimeout" json:"defaultGrpcTimeout"`
+	Environment            api.Environment            `yaml:"environment" mapstructure:"environment" json:"environment"`
+	GolangVersion          string                     `yaml:"golangVersion,omitempty" mapstructure:"golangVersion" json:"golangVersion"`
+	GrpcHost               string                     `yaml:"grpcHost" mapstructure:"grpcHost" json:"grpcHost"`
+	GrpcPort               int                        `yaml:"grpcPort" mapstructure:"grpcPort" json:"grpcPort"`
+	HttpHost               string                     `yaml:"httpHost" mapstructure:"httpHost" json:"httpHost"`
+	HttpPort               int                        `yaml:"httpPort" mapstructure:"httpPort" json:"httpPort"`
+	ID                     int                        `yaml:"id" mapstructure:"id" json:"id"`
+	LogLevel               api.LogLevel               `yaml:"logLevel,omitempty" mapstructure:"logLevel" json:"logLevel"`
+	MetricsHandler         string                     `yaml:"metricsHandler" mapstructure:"metricsHandler" json:"metricsHandler"`
+	StartupHandler         string                     `yaml:"startupHandler" mapstructure:"startupHandler" json:"startupHandler"`
+	ReadinessHandler       string                     `yaml:"readinessHandler" mapstructure:"readinessHandler" json:"readinessHandler"`
+	LivenessHandler        string                     `yaml:"livenessHandler" mapstructure:"livenessHandler" json:"livenessHandler"`
+	KubernetesWorkloadType api.KubernetesWorkloadType `yaml:"kubernetesWorkloadType" mapstructure:"kubernetesWorkloadType" json:"kubernetesWorkloadType"`
+	ModulePath             string                     `yaml:"modulePath,omitempty" mapstructure:"modulePath" json:"modulePath"`
+	Name                   string                     `yaml:"name" mapstructure:"name" json:"name"`
+	ShutdownTimeout        int                        `yaml:"shutdownTimeout" mapstructure:"shutdownTimeout" json:"shutdownTimeout"`
+	StatusHandler          string                     `yaml:"statusHandler" mapstructure:"statusHandler" json:"statusHandler"`
+	PropertyHolder         `yaml:"-" mapstructure:"-" json:"-"`
 }
 
 type LinkID struct {
@@ -106,7 +95,10 @@ type LinkID struct {
 	To   int
 }
 
+var runtimeConfigGeneration atomic.Uint64
+
 type RuntimeConfig struct {
+	generation           uint64
 	streamsByName        map[string]StreamConfig
 	servicesByName       map[string]*ServiceConfig
 	linksByID            map[LinkID]*LinkConfig
@@ -302,6 +294,7 @@ func NewRuntimeConfig(config Config) (*RuntimeConfig, error) {
 		}
 		runtimeCfg.linksByID[id] = v
 	}
+	runtimeCfg.generation = runtimeConfigGeneration.Add(1)
 	return runtimeCfg, nil
 }
 
@@ -348,3 +341,6 @@ func (cfg *RuntimeConfig) GetTypeByName(name string) *TypeConfig {
 func (cfg *RuntimeConfig) GetLink(from int, to int) *LinkConfig {
 	return cfg.linksByID[LinkID{From: from, To: to}]
 }
+
+// Generation identifies this immutable snapshot within the current process.
+func (cfg *RuntimeConfig) Generation() uint64 { return cfg.generation }

@@ -116,7 +116,7 @@ func StreamConfigToAPI(sc StreamConfig) api.Stream {
 		s.Component = strOptPtr(named.GetComponent())
 	}
 	if s.Component == nil {
-		if component, ok := sc.GetProperty("component").(string); ok {
+		if component, ok, err := sc.Properties().String("component"); ok && err == nil {
 			s.Component = strOptPtr(component)
 		}
 	}

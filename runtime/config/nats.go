@@ -14,24 +14,24 @@ import (
 // NATSDataConnectorConfig shares connection settings while Type preserves the
 // distinct ephemeral Core NATS and durable JetStream contracts.
 type NATSDataConnectorConfig struct {
-	ID                  int                             `yaml:"id,omitempty" mapstructure:"id"`
-	Name                string                          `yaml:"name,omitempty" mapstructure:"name"`
-	Type                api.DataConnectorType           `yaml:"type,omitempty" mapstructure:"type"`
-	Implementation      api.DataConnectorImplementation `yaml:"implementation,omitempty" mapstructure:"implementation"`
-	ProgrammingLanguage api.ProgrammingLanguage         `yaml:"programmingLanguage,omitempty" mapstructure:"programmingLanguage"`
-	Servers             []string                        `yaml:"servers,omitempty" mapstructure:"servers"`
-	ConnectTimeoutMs    int                             `yaml:"connectTimeoutMs,omitempty" mapstructure:"connectTimeoutMs"`
-	OperationTimeoutMs  int                             `yaml:"operationTimeoutMs,omitempty" mapstructure:"operationTimeoutMs"`
-	Username            string                          `yaml:"username,omitempty" mapstructure:"username"`
-	Password            string                          `yaml:"password,omitempty" mapstructure:"password"`
-	Token               string                          `yaml:"token,omitempty" mapstructure:"token"`
-	CredentialsFile     string                          `yaml:"credentialsFile,omitempty" mapstructure:"credentialsFile"`
-	TLSEnabled          bool                            `yaml:"tlsEnabled,omitempty" mapstructure:"tlsEnabled"`
-	TLSServerName       string                          `yaml:"tlsServerName,omitempty" mapstructure:"tlsServerName"`
-	TLSCAFile           string                          `yaml:"tlsCaFile,omitempty" mapstructure:"tlsCaFile"`
-	TLSCertFile         string                          `yaml:"tlsCertFile,omitempty" mapstructure:"tlsCertFile"`
-	TLSKeyFile          string                          `yaml:"tlsKeyFile,omitempty" mapstructure:"tlsKeyFile"`
-	Properties          map[string]interface{}          `yaml:",inline" mapstructure:",remain"`
+	ID                  int                             `yaml:"id,omitempty" mapstructure:"id" json:"id"`
+	Name                string                          `yaml:"name,omitempty" mapstructure:"name" json:"name"`
+	Type                api.DataConnectorType           `yaml:"type,omitempty" mapstructure:"type" json:"type"`
+	Implementation      api.DataConnectorImplementation `yaml:"implementation,omitempty" mapstructure:"implementation" json:"implementation"`
+	ProgrammingLanguage api.ProgrammingLanguage         `yaml:"programmingLanguage,omitempty" mapstructure:"programmingLanguage" json:"programmingLanguage"`
+	Servers             []string                        `yaml:"servers,omitempty" mapstructure:"servers" json:"servers"`
+	ConnectTimeoutMs    int                             `yaml:"connectTimeoutMs,omitempty" mapstructure:"connectTimeoutMs" json:"connectTimeoutMs"`
+	OperationTimeoutMs  int                             `yaml:"operationTimeoutMs,omitempty" mapstructure:"operationTimeoutMs" json:"operationTimeoutMs"`
+	Username            string                          `yaml:"username,omitempty" mapstructure:"username" json:"username"`
+	Password            string                          `yaml:"password,omitempty" mapstructure:"password" json:"password"`
+	Token               string                          `yaml:"token,omitempty" mapstructure:"token" json:"token"`
+	CredentialsFile     string                          `yaml:"credentialsFile,omitempty" mapstructure:"credentialsFile" json:"credentialsFile"`
+	TLSEnabled          bool                            `yaml:"tlsEnabled,omitempty" mapstructure:"tlsEnabled" json:"tlsEnabled"`
+	TLSServerName       string                          `yaml:"tlsServerName,omitempty" mapstructure:"tlsServerName" json:"tlsServerName"`
+	TLSCAFile           string                          `yaml:"tlsCaFile,omitempty" mapstructure:"tlsCaFile" json:"tlsCaFile"`
+	TLSCertFile         string                          `yaml:"tlsCertFile,omitempty" mapstructure:"tlsCertFile" json:"tlsCertFile"`
+	TLSKeyFile          string                          `yaml:"tlsKeyFile,omitempty" mapstructure:"tlsKeyFile" json:"tlsKeyFile"`
+	PropertyHolder      `yaml:"-" mapstructure:"-" json:"-"`
 }
 
 func (c *NATSDataConnectorConfig) GetID() int                     { return c.ID }
@@ -40,7 +40,6 @@ func (c *NATSDataConnectorConfig) GetType() api.DataConnectorType { return c.Typ
 func (c *NATSDataConnectorConfig) GetImplementation() api.DataConnectorImplementation {
 	return c.Implementation
 }
-func (c *NATSDataConnectorConfig) GetProperty(name string) interface{} { return c.Properties[name] }
 
 // Timeouts are validated once before connecting, not per message.
 func (c *NATSDataConnectorConfig) ConnectTimeout() time.Duration {
@@ -120,28 +119,27 @@ func (c *NATSDataConnectorConfig) Validate() error {
 // NATSEndpointConfig describes native subject/subscription settings. Creation is
 // opt-in; absent flags must never mutate existing streams or durable consumers.
 type NATSEndpointConfig struct {
-	ID                       int                    `yaml:"id,omitempty" mapstructure:"id"`
-	Name                     string                 `yaml:"name,omitempty" mapstructure:"name"`
-	IdDataConnector          int                    `yaml:"idDataConnector,omitempty" mapstructure:"idDataConnector"`
-	Enabled                  bool                   `yaml:"enabled,omitempty" mapstructure:"enabled"`
-	TracingEnabled           bool                   `yaml:"tracingEnabled,omitempty" mapstructure:"tracingEnabled"`
-	Subject                  string                 `yaml:"subject,omitempty" mapstructure:"subject"`
-	QueueGroup               string                 `yaml:"queueGroup,omitempty" mapstructure:"queueGroup"`
-	StreamName               string                 `yaml:"streamName,omitempty" mapstructure:"streamName"`
-	DurableName              string                 `yaml:"durableName,omitempty" mapstructure:"durableName"`
-	CreateStream             bool                   `yaml:"createStream,omitempty" mapstructure:"createStream"`
-	CreateConsumer           bool                   `yaml:"createConsumer,omitempty" mapstructure:"createConsumer"`
-	FunctionName             string                 `yaml:"functionName,omitempty" mapstructure:"functionName"`
-	FunctionPackage          string                 `yaml:"functionPackage,omitempty" mapstructure:"functionPackage"`
-	FunctionModule           string                 `yaml:"functionModule,omitempty" mapstructure:"functionModule"`
-	FunctionDescription      string                 `yaml:"functionDescription,omitempty" mapstructure:"functionDescription"`
-	FunctionInitializerGroup string                 `yaml:"functionInitializerGroup,omitempty" mapstructure:"functionInitializerGroup"`
-	PublicFunction           bool                   `yaml:"publicFunction,omitempty" mapstructure:"publicFunction"`
-	Properties               map[string]interface{} `yaml:",inline" mapstructure:",remain"`
+	ID                       int    `yaml:"id,omitempty" mapstructure:"id" json:"id"`
+	Name                     string `yaml:"name,omitempty" mapstructure:"name" json:"name"`
+	IdDataConnector          int    `yaml:"idDataConnector,omitempty" mapstructure:"idDataConnector" json:"idDataConnector"`
+	Enabled                  bool   `yaml:"enabled,omitempty" mapstructure:"enabled" json:"enabled"`
+	TracingEnabled           bool   `yaml:"tracingEnabled,omitempty" mapstructure:"tracingEnabled" json:"tracingEnabled"`
+	Subject                  string `yaml:"subject,omitempty" mapstructure:"subject" json:"subject"`
+	QueueGroup               string `yaml:"queueGroup,omitempty" mapstructure:"queueGroup" json:"queueGroup"`
+	StreamName               string `yaml:"streamName,omitempty" mapstructure:"streamName" json:"streamName"`
+	DurableName              string `yaml:"durableName,omitempty" mapstructure:"durableName" json:"durableName"`
+	CreateStream             bool   `yaml:"createStream,omitempty" mapstructure:"createStream" json:"createStream"`
+	CreateConsumer           bool   `yaml:"createConsumer,omitempty" mapstructure:"createConsumer" json:"createConsumer"`
+	FunctionName             string `yaml:"functionName,omitempty" mapstructure:"functionName" json:"functionName"`
+	FunctionPackage          string `yaml:"functionPackage,omitempty" mapstructure:"functionPackage" json:"functionPackage"`
+	FunctionModule           string `yaml:"functionModule,omitempty" mapstructure:"functionModule" json:"functionModule"`
+	FunctionDescription      string `yaml:"functionDescription,omitempty" mapstructure:"functionDescription" json:"functionDescription"`
+	FunctionInitializerGroup string `yaml:"functionInitializerGroup,omitempty" mapstructure:"functionInitializerGroup" json:"functionInitializerGroup"`
+	PublicFunction           bool   `yaml:"publicFunction,omitempty" mapstructure:"publicFunction" json:"publicFunction"`
+	PropertyHolder           `yaml:"-" mapstructure:"-" json:"-"`
 }
 
-func (e *NATSEndpointConfig) GetID() int                          { return e.ID }
-func (e *NATSEndpointConfig) GetName() string                     { return e.Name }
-func (e *NATSEndpointConfig) GetIdDataConnector() int             { return e.IdDataConnector }
-func (e *NATSEndpointConfig) GetTracingEnabled() bool             { return e.TracingEnabled }
-func (e *NATSEndpointConfig) GetProperty(name string) interface{} { return e.Properties[name] }
+func (e *NATSEndpointConfig) GetID() int              { return e.ID }
+func (e *NATSEndpointConfig) GetName() string         { return e.Name }
+func (e *NATSEndpointConfig) GetIdDataConnector() int { return e.IdDataConnector }
+func (e *NATSEndpointConfig) GetTracingEnabled() bool { return e.TracingEnabled }

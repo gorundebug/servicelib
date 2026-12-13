@@ -38,13 +38,47 @@ type Lifecycle interface {
 	Stop(ctx context.Context)
 }
 
-// ConfigListener observes a successfully published, read-only configuration snapshot.
-// Listeners run synchronously and live for the lifetime of the service.
-type ConfigListener func(*config.RuntimeConfig)
+// ConfigListener is a synchronous two-phase configuration participant.
+// VerifyConfig purely validates without retaining preparation.
+// ApplyConfig repeats deterministic parsing and safely publishes node state.
+// See RegisterConfigListener for guarantees and developer responsibilities.
+// See docs/config-listener-contract.md for the mandatory cross-SDK contract.
+type ConfigListener interface {
+	VerifyConfig(*config.RuntimeConfig) error
+	ApplyConfig(cfg *config.RuntimeConfig)
+}
+
+// ConfigListenerFuncs adapts callbacks to the two-phase contract.
+type ConfigListenerFuncs struct {
+	Verify func(*config.RuntimeConfig) error
+	Apply  func(*config.RuntimeConfig)
+}
+
+func (f ConfigListenerFuncs) VerifyConfig(cfg *config.RuntimeConfig) error { return f.Verify(cfg) }
+func (f ConfigListenerFuncs) ApplyConfig(cfg *config.RuntimeConfig)        { f.Apply(cfg) }
 
 // ServiceEnvironment is the business-facing environment. Makers receive their
 // initial typed configuration directly; listeners observe subsequent reloads.
 type ServiceEnvironment interface {
+	// Register a synchronous service-lifetime listener; no initial replay.
+	// VerifyConfig is pure: validate without active-state mutation, external resource
+	// creation or retained preparation. All listeners verify before any apply;
+	// any verification error/panic rejects the candidate without application.
+	// ApplyConfig receives the same immutable candidate and may repeat deterministic
+	// parsing. It has no error return and must not fail. The developer owns atomic
+	// publication within the node and resource lifetimes. No cleanup/rollback hooks
+	// or request-wide generation consistency are provided. Never silently ignore an
+	// unexpected apply failure; it is a programming contract violation.
+	// See docs/config-listener-contract.md.
+	// Example (parseSettings is pure and reads only cfg):
+	//   env.RegisterConfigListener(ConfigListenerFuncs{
+	//     Verify: func(cfg *config.RuntimeConfig) error { _, err := parseSettings(cfg); return err },
+	//     Apply: func(cfg *config.RuntimeConfig) {
+	//       settings, err := parseSettings(cfg)
+	//       if err != nil { panic(err) } // contract violation; never silently return
+	//       state.Store(settings) // atomic.Pointer; readers Load once per operation
+	//     },
+	//   })
 	RegisterConfigListener(listener ConfigListener)
 	ServiceName() string
 	Metrics() metrics.Metrics

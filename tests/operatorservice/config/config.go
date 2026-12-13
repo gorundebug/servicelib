@@ -133,8 +133,8 @@ const (
 )
 
 const (
-	httpServerConnId  = iota + 1
-	CustomSinkConnId  // exported: used by ExerciseSinkInternals
+	httpServerConnId = iota + 1
+	CustomSinkConnId // exported: used by ExerciseSinkInternals
 	localSourceConnId
 	HttpSinkConnId // exported: used by ExerciseSinkInternals
 )
@@ -195,79 +195,79 @@ type Config struct {
 	} `yaml:"services" mapstructure:"services"`
 
 	Streams struct {
-		InputMap    cfg.InputStreamConfig `yaml:"inputMap" mapstructure:"inputMap"`
-		MapStream   cfg.MapStreamConfig   `yaml:"mapStream" mapstructure:"mapStream"`
-		SinkMap     cfg.SinkStreamConfig  `yaml:"sinkMap" mapstructure:"sinkMap"`
+		InputMap  cfg.InputStreamConfig `yaml:"inputMap" mapstructure:"inputMap"`
+		MapStream cfg.MapStreamConfig   `yaml:"mapStream" mapstructure:"mapStream"`
+		SinkMap   cfg.SinkStreamConfig  `yaml:"sinkMap" mapstructure:"sinkMap"`
 
-		InputFilter    cfg.InputStreamConfig  `yaml:"inputFilter" mapstructure:"inputFilter"`
-		FilterStream   cfg.FilterStreamConfig `yaml:"filterStream" mapstructure:"filterStream"`
-		SinkFilter     cfg.SinkStreamConfig   `yaml:"sinkFilter" mapstructure:"sinkFilter"`
+		InputFilter  cfg.InputStreamConfig  `yaml:"inputFilter" mapstructure:"inputFilter"`
+		FilterStream cfg.FilterStreamConfig `yaml:"filterStream" mapstructure:"filterStream"`
+		SinkFilter   cfg.SinkStreamConfig   `yaml:"sinkFilter" mapstructure:"sinkFilter"`
 
-		InputFlatMap    cfg.InputStreamConfig    `yaml:"inputFlatMap" mapstructure:"inputFlatMap"`
-		FlatMapStream   cfg.FlatMapStreamConfig  `yaml:"flatMapStream" mapstructure:"flatMapStream"`
-		SinkFlatMap     cfg.SinkStreamConfig     `yaml:"sinkFlatMap" mapstructure:"sinkFlatMap"`
+		InputFlatMap  cfg.InputStreamConfig   `yaml:"inputFlatMap" mapstructure:"inputFlatMap"`
+		FlatMapStream cfg.FlatMapStreamConfig `yaml:"flatMapStream" mapstructure:"flatMapStream"`
+		SinkFlatMap   cfg.SinkStreamConfig    `yaml:"sinkFlatMap" mapstructure:"sinkFlatMap"`
 
-		InputFlatMapIterable    cfg.InputStreamConfig            `yaml:"inputFlatMapIterable" mapstructure:"inputFlatMapIterable"`
-		FlatMapIterableStream   cfg.FlatMapIterableStreamConfig  `yaml:"flatMapIterableStream" mapstructure:"flatMapIterableStream"`
-		SinkFlatMapIterable     cfg.SinkStreamConfig             `yaml:"sinkFlatMapIterable" mapstructure:"sinkFlatMapIterable"`
+		InputFlatMapIterable  cfg.InputStreamConfig           `yaml:"inputFlatMapIterable" mapstructure:"inputFlatMapIterable"`
+		FlatMapIterableStream cfg.FlatMapIterableStreamConfig `yaml:"flatMapIterableStream" mapstructure:"flatMapIterableStream"`
+		SinkFlatMapIterable   cfg.SinkStreamConfig            `yaml:"sinkFlatMapIterable" mapstructure:"sinkFlatMapIterable"`
 
-		InputProcess      cfg.InputStreamConfig   `yaml:"inputProcess" mapstructure:"inputProcess"`
-		ProcessStream     cfg.ProcessStreamConfig `yaml:"processStream" mapstructure:"processStream"`
-		SinkProcess       cfg.SinkStreamConfig    `yaml:"sinkProcess" mapstructure:"sinkProcess"`
-		SinkProcessError  cfg.SinkStreamConfig    `yaml:"sinkProcessError" mapstructure:"sinkProcessError"`
+		InputProcess     cfg.InputStreamConfig   `yaml:"inputProcess" mapstructure:"inputProcess"`
+		ProcessStream    cfg.ProcessStreamConfig `yaml:"processStream" mapstructure:"processStream"`
+		SinkProcess      cfg.SinkStreamConfig    `yaml:"sinkProcess" mapstructure:"sinkProcess"`
+		SinkProcessError cfg.SinkStreamConfig    `yaml:"sinkProcessError" mapstructure:"sinkProcessError"`
 
-		InputSplit  cfg.InputStreamConfig  `yaml:"inputSplit" mapstructure:"inputSplit"`
-		SplitStream cfg.SplitStreamConfig  `yaml:"splitStream" mapstructure:"splitStream"`
-		SinkSplit1  cfg.SinkStreamConfig   `yaml:"sinkSplit1" mapstructure:"sinkSplit1"`
-		SinkSplit2  cfg.SinkStreamConfig   `yaml:"sinkSplit2" mapstructure:"sinkSplit2"`
+		InputSplit  cfg.InputStreamConfig `yaml:"inputSplit" mapstructure:"inputSplit"`
+		SplitStream cfg.SplitStreamConfig `yaml:"splitStream" mapstructure:"splitStream"`
+		SinkSplit1  cfg.SinkStreamConfig  `yaml:"sinkSplit1" mapstructure:"sinkSplit1"`
+		SinkSplit2  cfg.SinkStreamConfig  `yaml:"sinkSplit2" mapstructure:"sinkSplit2"`
 
-		InputMerge1  cfg.InputStreamConfig `yaml:"inputMerge1" mapstructure:"inputMerge1"`
-		InputMerge2  cfg.InputStreamConfig `yaml:"inputMerge2" mapstructure:"inputMerge2"`
-		MergeStream  cfg.MergeStreamConfig `yaml:"mergeStream" mapstructure:"mergeStream"`
-		SinkMerge    cfg.SinkStreamConfig  `yaml:"sinkMerge" mapstructure:"sinkMerge"`
+		InputMerge1 cfg.InputStreamConfig `yaml:"inputMerge1" mapstructure:"inputMerge1"`
+		InputMerge2 cfg.InputStreamConfig `yaml:"inputMerge2" mapstructure:"inputMerge2"`
+		MergeStream cfg.MergeStreamConfig `yaml:"mergeStream" mapstructure:"mergeStream"`
+		SinkMerge   cfg.SinkStreamConfig  `yaml:"sinkMerge" mapstructure:"sinkMerge"`
 
-		InputCase   cfg.InputStreamConfig `yaml:"inputCase" mapstructure:"inputCase"`
-		CaseStream  cfg.CaseStreamConfig  `yaml:"caseStream" mapstructure:"caseStream"`
-		WhenA       cfg.WhenStreamConfig  `yaml:"whenA" mapstructure:"whenA"`
-		WhenB       cfg.WhenStreamConfig  `yaml:"whenB" mapstructure:"whenB"`
-		SinkCaseA   cfg.SinkStreamConfig  `yaml:"sinkCaseA" mapstructure:"sinkCaseA"`
-		SinkCaseB   cfg.SinkStreamConfig  `yaml:"sinkCaseB" mapstructure:"sinkCaseB"`
+		InputCase  cfg.InputStreamConfig `yaml:"inputCase" mapstructure:"inputCase"`
+		CaseStream cfg.CaseStreamConfig  `yaml:"caseStream" mapstructure:"caseStream"`
+		WhenA      cfg.WhenStreamConfig  `yaml:"whenA" mapstructure:"whenA"`
+		WhenB      cfg.WhenStreamConfig  `yaml:"whenB" mapstructure:"whenB"`
+		SinkCaseA  cfg.SinkStreamConfig  `yaml:"sinkCaseA" mapstructure:"sinkCaseA"`
+		SinkCaseB  cfg.SinkStreamConfig  `yaml:"sinkCaseB" mapstructure:"sinkCaseB"`
 
-		InputDelay  cfg.InputStreamConfig  `yaml:"inputDelay" mapstructure:"inputDelay"`
-		DelayStream cfg.DelayStreamConfig  `yaml:"delayStream" mapstructure:"delayStream"`
-		SinkDelay   cfg.SinkStreamConfig   `yaml:"sinkDelay" mapstructure:"sinkDelay"`
+		InputDelay  cfg.InputStreamConfig `yaml:"inputDelay" mapstructure:"inputDelay"`
+		DelayStream cfg.DelayStreamConfig `yaml:"delayStream" mapstructure:"delayStream"`
+		SinkDelay   cfg.SinkStreamConfig  `yaml:"sinkDelay" mapstructure:"sinkDelay"`
 
-		InputKeyBy  cfg.InputStreamConfig  `yaml:"inputKeyBy" mapstructure:"inputKeyBy"`
-		KeyByStream cfg.KeyByStreamConfig  `yaml:"keyByStream" mapstructure:"keyByStream"`
-		SinkKeyBy   cfg.SinkStreamConfig   `yaml:"sinkKeyBy" mapstructure:"sinkKeyBy"`
+		InputKeyBy  cfg.InputStreamConfig `yaml:"inputKeyBy" mapstructure:"inputKeyBy"`
+		KeyByStream cfg.KeyByStreamConfig `yaml:"keyByStream" mapstructure:"keyByStream"`
+		SinkKeyBy   cfg.SinkStreamConfig  `yaml:"sinkKeyBy" mapstructure:"sinkKeyBy"`
 
-		InputJoinLeft   cfg.InputStreamConfig `yaml:"inputJoinLeft" mapstructure:"inputJoinLeft"`
-		KeyByJoinLeft   cfg.KeyByStreamConfig `yaml:"keyByJoinLeft" mapstructure:"keyByJoinLeft"`
-		InputJoinRight  cfg.InputStreamConfig `yaml:"inputJoinRight" mapstructure:"inputJoinRight"`
-		KeyByJoinRight  cfg.KeyByStreamConfig `yaml:"keyByJoinRight" mapstructure:"keyByJoinRight"`
-		JoinStream      cfg.JoinStreamConfig  `yaml:"joinStream" mapstructure:"joinStream"`
-		SinkJoin        cfg.SinkStreamConfig  `yaml:"sinkJoin" mapstructure:"sinkJoin"`
+		InputJoinLeft  cfg.InputStreamConfig `yaml:"inputJoinLeft" mapstructure:"inputJoinLeft"`
+		KeyByJoinLeft  cfg.KeyByStreamConfig `yaml:"keyByJoinLeft" mapstructure:"keyByJoinLeft"`
+		InputJoinRight cfg.InputStreamConfig `yaml:"inputJoinRight" mapstructure:"inputJoinRight"`
+		KeyByJoinRight cfg.KeyByStreamConfig `yaml:"keyByJoinRight" mapstructure:"keyByJoinRight"`
+		JoinStream     cfg.JoinStreamConfig  `yaml:"joinStream" mapstructure:"joinStream"`
+		SinkJoin       cfg.SinkStreamConfig  `yaml:"sinkJoin" mapstructure:"sinkJoin"`
 
-		InputJoinLLeft   cfg.InputStreamConfig `yaml:"inputJoinLLeft" mapstructure:"inputJoinLLeft"`
-		KeyByJoinLLeft   cfg.KeyByStreamConfig `yaml:"keyByJoinLLeft" mapstructure:"keyByJoinLLeft"`
-		InputJoinRLeft   cfg.InputStreamConfig `yaml:"inputJoinRLeft" mapstructure:"inputJoinRLeft"`
-		KeyByJoinRLeft   cfg.KeyByStreamConfig `yaml:"keyByJoinRLeft" mapstructure:"keyByJoinRLeft"`
-		JoinStreamLeft   cfg.JoinStreamConfig  `yaml:"joinStreamLeft" mapstructure:"joinStreamLeft"`
-		SinkJoinLeft     cfg.SinkStreamConfig  `yaml:"sinkJoinLeft" mapstructure:"sinkJoinLeft"`
+		InputJoinLLeft cfg.InputStreamConfig `yaml:"inputJoinLLeft" mapstructure:"inputJoinLLeft"`
+		KeyByJoinLLeft cfg.KeyByStreamConfig `yaml:"keyByJoinLLeft" mapstructure:"keyByJoinLLeft"`
+		InputJoinRLeft cfg.InputStreamConfig `yaml:"inputJoinRLeft" mapstructure:"inputJoinRLeft"`
+		KeyByJoinRLeft cfg.KeyByStreamConfig `yaml:"keyByJoinRLeft" mapstructure:"keyByJoinRLeft"`
+		JoinStreamLeft cfg.JoinStreamConfig  `yaml:"joinStreamLeft" mapstructure:"joinStreamLeft"`
+		SinkJoinLeft   cfg.SinkStreamConfig  `yaml:"sinkJoinLeft" mapstructure:"sinkJoinLeft"`
 
-		InputJoinLRight  cfg.InputStreamConfig `yaml:"inputJoinLRight" mapstructure:"inputJoinLRight"`
-		KeyByJoinLRight  cfg.KeyByStreamConfig `yaml:"keyByJoinLRight" mapstructure:"keyByJoinLRight"`
-		InputJoinRRight  cfg.InputStreamConfig `yaml:"inputJoinRRight" mapstructure:"inputJoinRRight"`
-		KeyByJoinRRight  cfg.KeyByStreamConfig `yaml:"keyByJoinRRight" mapstructure:"keyByJoinRRight"`
-		JoinStreamRight  cfg.JoinStreamConfig  `yaml:"joinStreamRight" mapstructure:"joinStreamRight"`
-		SinkJoinRight    cfg.SinkStreamConfig  `yaml:"sinkJoinRight" mapstructure:"sinkJoinRight"`
+		InputJoinLRight cfg.InputStreamConfig `yaml:"inputJoinLRight" mapstructure:"inputJoinLRight"`
+		KeyByJoinLRight cfg.KeyByStreamConfig `yaml:"keyByJoinLRight" mapstructure:"keyByJoinLRight"`
+		InputJoinRRight cfg.InputStreamConfig `yaml:"inputJoinRRight" mapstructure:"inputJoinRRight"`
+		KeyByJoinRRight cfg.KeyByStreamConfig `yaml:"keyByJoinRRight" mapstructure:"keyByJoinRRight"`
+		JoinStreamRight cfg.JoinStreamConfig  `yaml:"joinStreamRight" mapstructure:"joinStreamRight"`
+		SinkJoinRight   cfg.SinkStreamConfig  `yaml:"sinkJoinRight" mapstructure:"sinkJoinRight"`
 
-		InputJoinLOuter  cfg.InputStreamConfig `yaml:"inputJoinLOuter" mapstructure:"inputJoinLOuter"`
-		KeyByJoinLOuter  cfg.KeyByStreamConfig `yaml:"keyByJoinLOuter" mapstructure:"keyByJoinLOuter"`
-		InputJoinROuter  cfg.InputStreamConfig `yaml:"inputJoinROuter" mapstructure:"inputJoinROuter"`
-		KeyByJoinROuter  cfg.KeyByStreamConfig `yaml:"keyByJoinROuter" mapstructure:"keyByJoinROuter"`
-		JoinStreamOuter  cfg.JoinStreamConfig  `yaml:"joinStreamOuter" mapstructure:"joinStreamOuter"`
-		SinkJoinOuter    cfg.SinkStreamConfig  `yaml:"sinkJoinOuter" mapstructure:"sinkJoinOuter"`
+		InputJoinLOuter cfg.InputStreamConfig `yaml:"inputJoinLOuter" mapstructure:"inputJoinLOuter"`
+		KeyByJoinLOuter cfg.KeyByStreamConfig `yaml:"keyByJoinLOuter" mapstructure:"keyByJoinLOuter"`
+		InputJoinROuter cfg.InputStreamConfig `yaml:"inputJoinROuter" mapstructure:"inputJoinROuter"`
+		KeyByJoinROuter cfg.KeyByStreamConfig `yaml:"keyByJoinROuter" mapstructure:"keyByJoinROuter"`
+		JoinStreamOuter cfg.JoinStreamConfig  `yaml:"joinStreamOuter" mapstructure:"joinStreamOuter"`
+		SinkJoinOuter   cfg.SinkStreamConfig  `yaml:"sinkJoinOuter" mapstructure:"sinkJoinOuter"`
 
 		InputLocalSource       cfg.InputStreamConfig `yaml:"inputLocalSource" mapstructure:"inputLocalSource"`
 		SinkLocalSource        cfg.SinkStreamConfig  `yaml:"sinkLocalSource" mapstructure:"sinkLocalSource"`
@@ -277,49 +277,49 @@ type Config struct {
 		InputHttpSink cfg.InputStreamConfig `yaml:"inputHttpSink" mapstructure:"inputHttpSink"`
 		SinkHttpSink  cfg.SinkStreamConfig  `yaml:"sinkHttpSink" mapstructure:"sinkHttpSink"`
 
-		InputMultiJoin1  cfg.InputStreamConfig      `yaml:"inputMultiJoin1" mapstructure:"inputMultiJoin1"`
-		KeyByMultiJoin1  cfg.KeyByStreamConfig      `yaml:"keyByMultiJoin1" mapstructure:"keyByMultiJoin1"`
-		InputMultiJoin2  cfg.InputStreamConfig      `yaml:"inputMultiJoin2" mapstructure:"inputMultiJoin2"`
-		KeyByMultiJoin2  cfg.KeyByStreamConfig      `yaml:"keyByMultiJoin2" mapstructure:"keyByMultiJoin2"`
-		InputMultiJoin3  cfg.InputStreamConfig      `yaml:"inputMultiJoin3" mapstructure:"inputMultiJoin3"`
-		KeyByMultiJoin3  cfg.KeyByStreamConfig      `yaml:"keyByMultiJoin3" mapstructure:"keyByMultiJoin3"`
-		MultiJoinStream  cfg.MultiJoinStreamConfig  `yaml:"multiJoinStream" mapstructure:"multiJoinStream"`
-		SinkMultiJoin    cfg.SinkStreamConfig       `yaml:"sinkMultiJoin" mapstructure:"sinkMultiJoin"`
+		InputMultiJoin1 cfg.InputStreamConfig     `yaml:"inputMultiJoin1" mapstructure:"inputMultiJoin1"`
+		KeyByMultiJoin1 cfg.KeyByStreamConfig     `yaml:"keyByMultiJoin1" mapstructure:"keyByMultiJoin1"`
+		InputMultiJoin2 cfg.InputStreamConfig     `yaml:"inputMultiJoin2" mapstructure:"inputMultiJoin2"`
+		KeyByMultiJoin2 cfg.KeyByStreamConfig     `yaml:"keyByMultiJoin2" mapstructure:"keyByMultiJoin2"`
+		InputMultiJoin3 cfg.InputStreamConfig     `yaml:"inputMultiJoin3" mapstructure:"inputMultiJoin3"`
+		KeyByMultiJoin3 cfg.KeyByStreamConfig     `yaml:"keyByMultiJoin3" mapstructure:"keyByMultiJoin3"`
+		MultiJoinStream cfg.MultiJoinStreamConfig `yaml:"multiJoinStream" mapstructure:"multiJoinStream"`
+		SinkMultiJoin   cfg.SinkStreamConfig      `yaml:"sinkMultiJoin" mapstructure:"sinkMultiJoin"`
 
 		InputHttpResult cfg.InputStreamConfig `yaml:"inputHttpResult" mapstructure:"inputHttpResult"`
 		MapHttpResult   cfg.MapStreamConfig   `yaml:"mapHttpResult" mapstructure:"mapHttpResult"`
 	} `yaml:"streams" mapstructure:"streams"`
 
 	DataConnectors struct {
-		HttpServer   cfg.HttpDataConnectorConfig   `yaml:"httpServer" mapstructure:"httpServer"`
-		CustomSink   cfg.CustomDataConnectorConfig `yaml:"customSink" mapstructure:"customSink"`
-		LocalSource  cfg.CustomDataConnectorConfig `yaml:"localSource" mapstructure:"localSource"`
-		HttpSink     cfg.HttpDataConnectorConfig   `yaml:"httpSink" mapstructure:"httpSink"`
+		HttpServer  cfg.HttpDataConnectorConfig   `yaml:"httpServer" mapstructure:"httpServer"`
+		CustomSink  cfg.CustomDataConnectorConfig `yaml:"customSink" mapstructure:"customSink"`
+		LocalSource cfg.CustomDataConnectorConfig `yaml:"localSource" mapstructure:"localSource"`
+		HttpSink    cfg.HttpDataConnectorConfig   `yaml:"httpSink" mapstructure:"httpSink"`
 	} `yaml:"dataConnectors" mapstructure:"dataConnectors"`
 
 	Endpoints struct {
-		Map             cfg.HttpEndpointConfig   `yaml:"map" mapstructure:"map"`
-		Filter          cfg.HttpEndpointConfig   `yaml:"filter" mapstructure:"filter"`
-		FlatMap         cfg.HttpEndpointConfig   `yaml:"flatMap" mapstructure:"flatMap"`
-		FlatMapIterable cfg.HttpEndpointConfig   `yaml:"flatMapIterable" mapstructure:"flatMapIterable"`
-		Process         cfg.HttpEndpointConfig   `yaml:"process" mapstructure:"process"`
-		Split           cfg.HttpEndpointConfig   `yaml:"split" mapstructure:"split"`
-		Merge1          cfg.HttpEndpointConfig   `yaml:"merge1" mapstructure:"merge1"`
-		Merge2          cfg.HttpEndpointConfig   `yaml:"merge2" mapstructure:"merge2"`
-		Case            cfg.HttpEndpointConfig   `yaml:"case" mapstructure:"case"`
-		Delay           cfg.HttpEndpointConfig   `yaml:"delay" mapstructure:"delay"`
-		KeyBy           cfg.HttpEndpointConfig   `yaml:"keyBy" mapstructure:"keyBy"`
-		JoinLeft        cfg.HttpEndpointConfig   `yaml:"joinLeft" mapstructure:"joinLeft"`
-		JoinRight       cfg.HttpEndpointConfig   `yaml:"joinRight" mapstructure:"joinRight"`
-		JoinLLeft       cfg.HttpEndpointConfig   `yaml:"joinLLeft" mapstructure:"joinLLeft"`
-		JoinRLeft       cfg.HttpEndpointConfig   `yaml:"joinRLeft" mapstructure:"joinRLeft"`
-		JoinLRight      cfg.HttpEndpointConfig   `yaml:"joinLRight" mapstructure:"joinLRight"`
-		JoinRRight      cfg.HttpEndpointConfig   `yaml:"joinRRight" mapstructure:"joinRRight"`
-		JoinLOuter      cfg.HttpEndpointConfig   `yaml:"joinLOuter" mapstructure:"joinLOuter"`
-		JoinROuter      cfg.HttpEndpointConfig   `yaml:"joinROuter" mapstructure:"joinROuter"`
-		MultiJoin1      cfg.HttpEndpointConfig   `yaml:"multiJoin1" mapstructure:"multiJoin1"`
-		MultiJoin2      cfg.HttpEndpointConfig   `yaml:"multiJoin2" mapstructure:"multiJoin2"`
-		MultiJoin3      cfg.HttpEndpointConfig   `yaml:"multiJoin3" mapstructure:"multiJoin3"`
+		Map             cfg.HttpEndpointConfig `yaml:"map" mapstructure:"map"`
+		Filter          cfg.HttpEndpointConfig `yaml:"filter" mapstructure:"filter"`
+		FlatMap         cfg.HttpEndpointConfig `yaml:"flatMap" mapstructure:"flatMap"`
+		FlatMapIterable cfg.HttpEndpointConfig `yaml:"flatMapIterable" mapstructure:"flatMapIterable"`
+		Process         cfg.HttpEndpointConfig `yaml:"process" mapstructure:"process"`
+		Split           cfg.HttpEndpointConfig `yaml:"split" mapstructure:"split"`
+		Merge1          cfg.HttpEndpointConfig `yaml:"merge1" mapstructure:"merge1"`
+		Merge2          cfg.HttpEndpointConfig `yaml:"merge2" mapstructure:"merge2"`
+		Case            cfg.HttpEndpointConfig `yaml:"case" mapstructure:"case"`
+		Delay           cfg.HttpEndpointConfig `yaml:"delay" mapstructure:"delay"`
+		KeyBy           cfg.HttpEndpointConfig `yaml:"keyBy" mapstructure:"keyBy"`
+		JoinLeft        cfg.HttpEndpointConfig `yaml:"joinLeft" mapstructure:"joinLeft"`
+		JoinRight       cfg.HttpEndpointConfig `yaml:"joinRight" mapstructure:"joinRight"`
+		JoinLLeft       cfg.HttpEndpointConfig `yaml:"joinLLeft" mapstructure:"joinLLeft"`
+		JoinRLeft       cfg.HttpEndpointConfig `yaml:"joinRLeft" mapstructure:"joinRLeft"`
+		JoinLRight      cfg.HttpEndpointConfig `yaml:"joinLRight" mapstructure:"joinLRight"`
+		JoinRRight      cfg.HttpEndpointConfig `yaml:"joinRRight" mapstructure:"joinRRight"`
+		JoinLOuter      cfg.HttpEndpointConfig `yaml:"joinLOuter" mapstructure:"joinLOuter"`
+		JoinROuter      cfg.HttpEndpointConfig `yaml:"joinROuter" mapstructure:"joinROuter"`
+		MultiJoin1      cfg.HttpEndpointConfig `yaml:"multiJoin1" mapstructure:"multiJoin1"`
+		MultiJoin2      cfg.HttpEndpointConfig `yaml:"multiJoin2" mapstructure:"multiJoin2"`
+		MultiJoin3      cfg.HttpEndpointConfig `yaml:"multiJoin3" mapstructure:"multiJoin3"`
 
 		SinkMap             cfg.CustomEndpointConfig `yaml:"sinkMap" mapstructure:"sinkMap"`
 		SinkFilter          cfg.CustomEndpointConfig `yaml:"sinkFilter" mapstructure:"sinkFilter"`
@@ -338,20 +338,16 @@ type Config struct {
 		SinkJoinLeft        cfg.CustomEndpointConfig `yaml:"sinkJoinLeft" mapstructure:"sinkJoinLeft"`
 		SinkJoinRight       cfg.CustomEndpointConfig `yaml:"sinkJoinRight" mapstructure:"sinkJoinRight"`
 		SinkJoinOuter       cfg.CustomEndpointConfig `yaml:"sinkJoinOuter" mapstructure:"sinkJoinOuter"`
-		LocalSource             cfg.CustomEndpointConfig `yaml:"localSource" mapstructure:"localSource"`
-		SinkLocalSource         cfg.CustomEndpointConfig `yaml:"sinkLocalSource" mapstructure:"sinkLocalSource"`
-		LocalSourceResult       cfg.CustomEndpointConfig `yaml:"localSourceResult" mapstructure:"localSourceResult"`
-		HttpSinkIn              cfg.HttpEndpointConfig   `yaml:"httpSinkIn" mapstructure:"httpSinkIn"`
-		SinkHttpSinkOut         cfg.HttpEndpointConfig   `yaml:"sinkHttpSinkOut" mapstructure:"sinkHttpSinkOut"`
-		SinkMultiJoin           cfg.CustomEndpointConfig `yaml:"sinkMultiJoin" mapstructure:"sinkMultiJoin"`
-		HttpResult              cfg.HttpEndpointConfig   `yaml:"httpResult" mapstructure:"httpResult"`
+		LocalSource         cfg.CustomEndpointConfig `yaml:"localSource" mapstructure:"localSource"`
+		SinkLocalSource     cfg.CustomEndpointConfig `yaml:"sinkLocalSource" mapstructure:"sinkLocalSource"`
+		LocalSourceResult   cfg.CustomEndpointConfig `yaml:"localSourceResult" mapstructure:"localSourceResult"`
+		HttpSinkIn          cfg.HttpEndpointConfig   `yaml:"httpSinkIn" mapstructure:"httpSinkIn"`
+		SinkHttpSinkOut     cfg.HttpEndpointConfig   `yaml:"sinkHttpSinkOut" mapstructure:"sinkHttpSinkOut"`
+		SinkMultiJoin       cfg.CustomEndpointConfig `yaml:"sinkMultiJoin" mapstructure:"sinkMultiJoin"`
+		HttpResult          cfg.HttpEndpointConfig   `yaml:"httpResult" mapstructure:"httpResult"`
 	} `yaml:"endpoints" mapstructure:"endpoints"`
 
-	Properties map[string]interface{} `yaml:",inline" mapstructure:",remain"`
-}
-
-func (c *Config) GetProperty(name string) interface{} {
-	return c.Properties[name]
+	cfg.PropertyHolder `yaml:"-" mapstructure:"-"`
 }
 
 func (c *Config) GetServices() []*cfg.ServiceConfig {
@@ -429,11 +425,11 @@ func (c *Config) GetEndpoints() []cfg.EndpointConfig {
 	}
 }
 
-func (c *Config) GetPools() []*cfg.PoolConfig      { return nil }
-func (c *Config) GetLinks() []*cfg.LinkConfig       { return nil }
-func (c *Config) GetModules() []*cfg.ModuleConfig   { return nil }
-func (c *Config) GetTypes() []*cfg.TypeConfig       { return nil }
-func (c *Config) ApplyEnvironment() error           { return nil }
+func (c *Config) GetPools() []*cfg.PoolConfig     { return nil }
+func (c *Config) GetLinks() []*cfg.LinkConfig     { return nil }
+func (c *Config) GetModules() []*cfg.ModuleConfig { return nil }
+func (c *Config) GetTypes() []*cfg.TypeConfig     { return nil }
+func (c *Config) ApplyEnvironment() error         { return nil }
 
 func MakeConfig() *Config {
 	funcCall := &cfg.CallSemanticsGroup{FunctionCall: &cfg.FunctionCallSemanticsConfig{}}
@@ -457,65 +453,65 @@ func MakeConfig() *Config {
 			},
 		},
 		Streams: struct {
-			InputMap    cfg.InputStreamConfig `yaml:"inputMap" mapstructure:"inputMap"`
-			MapStream   cfg.MapStreamConfig   `yaml:"mapStream" mapstructure:"mapStream"`
-			SinkMap     cfg.SinkStreamConfig  `yaml:"sinkMap" mapstructure:"sinkMap"`
+			InputMap  cfg.InputStreamConfig `yaml:"inputMap" mapstructure:"inputMap"`
+			MapStream cfg.MapStreamConfig   `yaml:"mapStream" mapstructure:"mapStream"`
+			SinkMap   cfg.SinkStreamConfig  `yaml:"sinkMap" mapstructure:"sinkMap"`
 
-			InputFilter    cfg.InputStreamConfig  `yaml:"inputFilter" mapstructure:"inputFilter"`
-			FilterStream   cfg.FilterStreamConfig `yaml:"filterStream" mapstructure:"filterStream"`
-			SinkFilter     cfg.SinkStreamConfig   `yaml:"sinkFilter" mapstructure:"sinkFilter"`
+			InputFilter  cfg.InputStreamConfig  `yaml:"inputFilter" mapstructure:"inputFilter"`
+			FilterStream cfg.FilterStreamConfig `yaml:"filterStream" mapstructure:"filterStream"`
+			SinkFilter   cfg.SinkStreamConfig   `yaml:"sinkFilter" mapstructure:"sinkFilter"`
 
-			InputFlatMap    cfg.InputStreamConfig    `yaml:"inputFlatMap" mapstructure:"inputFlatMap"`
-			FlatMapStream   cfg.FlatMapStreamConfig  `yaml:"flatMapStream" mapstructure:"flatMapStream"`
-			SinkFlatMap     cfg.SinkStreamConfig     `yaml:"sinkFlatMap" mapstructure:"sinkFlatMap"`
+			InputFlatMap  cfg.InputStreamConfig   `yaml:"inputFlatMap" mapstructure:"inputFlatMap"`
+			FlatMapStream cfg.FlatMapStreamConfig `yaml:"flatMapStream" mapstructure:"flatMapStream"`
+			SinkFlatMap   cfg.SinkStreamConfig    `yaml:"sinkFlatMap" mapstructure:"sinkFlatMap"`
 
-			InputFlatMapIterable    cfg.InputStreamConfig            `yaml:"inputFlatMapIterable" mapstructure:"inputFlatMapIterable"`
-			FlatMapIterableStream   cfg.FlatMapIterableStreamConfig  `yaml:"flatMapIterableStream" mapstructure:"flatMapIterableStream"`
-			SinkFlatMapIterable     cfg.SinkStreamConfig             `yaml:"sinkFlatMapIterable" mapstructure:"sinkFlatMapIterable"`
+			InputFlatMapIterable  cfg.InputStreamConfig           `yaml:"inputFlatMapIterable" mapstructure:"inputFlatMapIterable"`
+			FlatMapIterableStream cfg.FlatMapIterableStreamConfig `yaml:"flatMapIterableStream" mapstructure:"flatMapIterableStream"`
+			SinkFlatMapIterable   cfg.SinkStreamConfig            `yaml:"sinkFlatMapIterable" mapstructure:"sinkFlatMapIterable"`
 
-			InputProcess      cfg.InputStreamConfig   `yaml:"inputProcess" mapstructure:"inputProcess"`
-			ProcessStream     cfg.ProcessStreamConfig `yaml:"processStream" mapstructure:"processStream"`
-			SinkProcess       cfg.SinkStreamConfig    `yaml:"sinkProcess" mapstructure:"sinkProcess"`
-			SinkProcessError  cfg.SinkStreamConfig    `yaml:"sinkProcessError" mapstructure:"sinkProcessError"`
+			InputProcess     cfg.InputStreamConfig   `yaml:"inputProcess" mapstructure:"inputProcess"`
+			ProcessStream    cfg.ProcessStreamConfig `yaml:"processStream" mapstructure:"processStream"`
+			SinkProcess      cfg.SinkStreamConfig    `yaml:"sinkProcess" mapstructure:"sinkProcess"`
+			SinkProcessError cfg.SinkStreamConfig    `yaml:"sinkProcessError" mapstructure:"sinkProcessError"`
 
-			InputSplit  cfg.InputStreamConfig  `yaml:"inputSplit" mapstructure:"inputSplit"`
-			SplitStream cfg.SplitStreamConfig  `yaml:"splitStream" mapstructure:"splitStream"`
-			SinkSplit1  cfg.SinkStreamConfig   `yaml:"sinkSplit1" mapstructure:"sinkSplit1"`
-			SinkSplit2  cfg.SinkStreamConfig   `yaml:"sinkSplit2" mapstructure:"sinkSplit2"`
+			InputSplit  cfg.InputStreamConfig `yaml:"inputSplit" mapstructure:"inputSplit"`
+			SplitStream cfg.SplitStreamConfig `yaml:"splitStream" mapstructure:"splitStream"`
+			SinkSplit1  cfg.SinkStreamConfig  `yaml:"sinkSplit1" mapstructure:"sinkSplit1"`
+			SinkSplit2  cfg.SinkStreamConfig  `yaml:"sinkSplit2" mapstructure:"sinkSplit2"`
 
-			InputMerge1  cfg.InputStreamConfig `yaml:"inputMerge1" mapstructure:"inputMerge1"`
-			InputMerge2  cfg.InputStreamConfig `yaml:"inputMerge2" mapstructure:"inputMerge2"`
-			MergeStream  cfg.MergeStreamConfig `yaml:"mergeStream" mapstructure:"mergeStream"`
-			SinkMerge    cfg.SinkStreamConfig  `yaml:"sinkMerge" mapstructure:"sinkMerge"`
+			InputMerge1 cfg.InputStreamConfig `yaml:"inputMerge1" mapstructure:"inputMerge1"`
+			InputMerge2 cfg.InputStreamConfig `yaml:"inputMerge2" mapstructure:"inputMerge2"`
+			MergeStream cfg.MergeStreamConfig `yaml:"mergeStream" mapstructure:"mergeStream"`
+			SinkMerge   cfg.SinkStreamConfig  `yaml:"sinkMerge" mapstructure:"sinkMerge"`
 
-			InputCase   cfg.InputStreamConfig `yaml:"inputCase" mapstructure:"inputCase"`
-			CaseStream  cfg.CaseStreamConfig  `yaml:"caseStream" mapstructure:"caseStream"`
-			WhenA       cfg.WhenStreamConfig  `yaml:"whenA" mapstructure:"whenA"`
-			WhenB       cfg.WhenStreamConfig  `yaml:"whenB" mapstructure:"whenB"`
-			SinkCaseA   cfg.SinkStreamConfig  `yaml:"sinkCaseA" mapstructure:"sinkCaseA"`
-			SinkCaseB   cfg.SinkStreamConfig  `yaml:"sinkCaseB" mapstructure:"sinkCaseB"`
+			InputCase  cfg.InputStreamConfig `yaml:"inputCase" mapstructure:"inputCase"`
+			CaseStream cfg.CaseStreamConfig  `yaml:"caseStream" mapstructure:"caseStream"`
+			WhenA      cfg.WhenStreamConfig  `yaml:"whenA" mapstructure:"whenA"`
+			WhenB      cfg.WhenStreamConfig  `yaml:"whenB" mapstructure:"whenB"`
+			SinkCaseA  cfg.SinkStreamConfig  `yaml:"sinkCaseA" mapstructure:"sinkCaseA"`
+			SinkCaseB  cfg.SinkStreamConfig  `yaml:"sinkCaseB" mapstructure:"sinkCaseB"`
 
-			InputDelay  cfg.InputStreamConfig  `yaml:"inputDelay" mapstructure:"inputDelay"`
-			DelayStream cfg.DelayStreamConfig  `yaml:"delayStream" mapstructure:"delayStream"`
-			SinkDelay   cfg.SinkStreamConfig   `yaml:"sinkDelay" mapstructure:"sinkDelay"`
+			InputDelay  cfg.InputStreamConfig `yaml:"inputDelay" mapstructure:"inputDelay"`
+			DelayStream cfg.DelayStreamConfig `yaml:"delayStream" mapstructure:"delayStream"`
+			SinkDelay   cfg.SinkStreamConfig  `yaml:"sinkDelay" mapstructure:"sinkDelay"`
 
-			InputKeyBy  cfg.InputStreamConfig  `yaml:"inputKeyBy" mapstructure:"inputKeyBy"`
-			KeyByStream cfg.KeyByStreamConfig  `yaml:"keyByStream" mapstructure:"keyByStream"`
-			SinkKeyBy   cfg.SinkStreamConfig   `yaml:"sinkKeyBy" mapstructure:"sinkKeyBy"`
+			InputKeyBy  cfg.InputStreamConfig `yaml:"inputKeyBy" mapstructure:"inputKeyBy"`
+			KeyByStream cfg.KeyByStreamConfig `yaml:"keyByStream" mapstructure:"keyByStream"`
+			SinkKeyBy   cfg.SinkStreamConfig  `yaml:"sinkKeyBy" mapstructure:"sinkKeyBy"`
 
-			InputJoinLeft   cfg.InputStreamConfig `yaml:"inputJoinLeft" mapstructure:"inputJoinLeft"`
-			KeyByJoinLeft   cfg.KeyByStreamConfig `yaml:"keyByJoinLeft" mapstructure:"keyByJoinLeft"`
-			InputJoinRight  cfg.InputStreamConfig `yaml:"inputJoinRight" mapstructure:"inputJoinRight"`
-			KeyByJoinRight  cfg.KeyByStreamConfig `yaml:"keyByJoinRight" mapstructure:"keyByJoinRight"`
-			JoinStream      cfg.JoinStreamConfig  `yaml:"joinStream" mapstructure:"joinStream"`
-			SinkJoin        cfg.SinkStreamConfig  `yaml:"sinkJoin" mapstructure:"sinkJoin"`
+			InputJoinLeft  cfg.InputStreamConfig `yaml:"inputJoinLeft" mapstructure:"inputJoinLeft"`
+			KeyByJoinLeft  cfg.KeyByStreamConfig `yaml:"keyByJoinLeft" mapstructure:"keyByJoinLeft"`
+			InputJoinRight cfg.InputStreamConfig `yaml:"inputJoinRight" mapstructure:"inputJoinRight"`
+			KeyByJoinRight cfg.KeyByStreamConfig `yaml:"keyByJoinRight" mapstructure:"keyByJoinRight"`
+			JoinStream     cfg.JoinStreamConfig  `yaml:"joinStream" mapstructure:"joinStream"`
+			SinkJoin       cfg.SinkStreamConfig  `yaml:"sinkJoin" mapstructure:"sinkJoin"`
 
-			InputJoinLLeft  cfg.InputStreamConfig `yaml:"inputJoinLLeft" mapstructure:"inputJoinLLeft"`
-			KeyByJoinLLeft  cfg.KeyByStreamConfig `yaml:"keyByJoinLLeft" mapstructure:"keyByJoinLLeft"`
-			InputJoinRLeft  cfg.InputStreamConfig `yaml:"inputJoinRLeft" mapstructure:"inputJoinRLeft"`
-			KeyByJoinRLeft  cfg.KeyByStreamConfig `yaml:"keyByJoinRLeft" mapstructure:"keyByJoinRLeft"`
-			JoinStreamLeft  cfg.JoinStreamConfig  `yaml:"joinStreamLeft" mapstructure:"joinStreamLeft"`
-			SinkJoinLeft    cfg.SinkStreamConfig  `yaml:"sinkJoinLeft" mapstructure:"sinkJoinLeft"`
+			InputJoinLLeft cfg.InputStreamConfig `yaml:"inputJoinLLeft" mapstructure:"inputJoinLLeft"`
+			KeyByJoinLLeft cfg.KeyByStreamConfig `yaml:"keyByJoinLLeft" mapstructure:"keyByJoinLLeft"`
+			InputJoinRLeft cfg.InputStreamConfig `yaml:"inputJoinRLeft" mapstructure:"inputJoinRLeft"`
+			KeyByJoinRLeft cfg.KeyByStreamConfig `yaml:"keyByJoinRLeft" mapstructure:"keyByJoinRLeft"`
+			JoinStreamLeft cfg.JoinStreamConfig  `yaml:"joinStreamLeft" mapstructure:"joinStreamLeft"`
+			SinkJoinLeft   cfg.SinkStreamConfig  `yaml:"sinkJoinLeft" mapstructure:"sinkJoinLeft"`
 
 			InputJoinLRight cfg.InputStreamConfig `yaml:"inputJoinLRight" mapstructure:"inputJoinLRight"`
 			KeyByJoinLRight cfg.KeyByStreamConfig `yaml:"keyByJoinLRight" mapstructure:"keyByJoinLRight"`
@@ -539,14 +535,14 @@ func MakeConfig() *Config {
 			InputHttpSink cfg.InputStreamConfig `yaml:"inputHttpSink" mapstructure:"inputHttpSink"`
 			SinkHttpSink  cfg.SinkStreamConfig  `yaml:"sinkHttpSink" mapstructure:"sinkHttpSink"`
 
-			InputMultiJoin1  cfg.InputStreamConfig      `yaml:"inputMultiJoin1" mapstructure:"inputMultiJoin1"`
-			KeyByMultiJoin1  cfg.KeyByStreamConfig      `yaml:"keyByMultiJoin1" mapstructure:"keyByMultiJoin1"`
-			InputMultiJoin2  cfg.InputStreamConfig      `yaml:"inputMultiJoin2" mapstructure:"inputMultiJoin2"`
-			KeyByMultiJoin2  cfg.KeyByStreamConfig      `yaml:"keyByMultiJoin2" mapstructure:"keyByMultiJoin2"`
-			InputMultiJoin3  cfg.InputStreamConfig      `yaml:"inputMultiJoin3" mapstructure:"inputMultiJoin3"`
-			KeyByMultiJoin3  cfg.KeyByStreamConfig      `yaml:"keyByMultiJoin3" mapstructure:"keyByMultiJoin3"`
-			MultiJoinStream  cfg.MultiJoinStreamConfig  `yaml:"multiJoinStream" mapstructure:"multiJoinStream"`
-			SinkMultiJoin    cfg.SinkStreamConfig       `yaml:"sinkMultiJoin" mapstructure:"sinkMultiJoin"`
+			InputMultiJoin1 cfg.InputStreamConfig     `yaml:"inputMultiJoin1" mapstructure:"inputMultiJoin1"`
+			KeyByMultiJoin1 cfg.KeyByStreamConfig     `yaml:"keyByMultiJoin1" mapstructure:"keyByMultiJoin1"`
+			InputMultiJoin2 cfg.InputStreamConfig     `yaml:"inputMultiJoin2" mapstructure:"inputMultiJoin2"`
+			KeyByMultiJoin2 cfg.KeyByStreamConfig     `yaml:"keyByMultiJoin2" mapstructure:"keyByMultiJoin2"`
+			InputMultiJoin3 cfg.InputStreamConfig     `yaml:"inputMultiJoin3" mapstructure:"inputMultiJoin3"`
+			KeyByMultiJoin3 cfg.KeyByStreamConfig     `yaml:"keyByMultiJoin3" mapstructure:"keyByMultiJoin3"`
+			MultiJoinStream cfg.MultiJoinStreamConfig `yaml:"multiJoinStream" mapstructure:"multiJoinStream"`
+			SinkMultiJoin   cfg.SinkStreamConfig      `yaml:"sinkMultiJoin" mapstructure:"sinkMultiJoin"`
 
 			InputHttpResult cfg.InputStreamConfig `yaml:"inputHttpResult" mapstructure:"inputHttpResult"`
 			MapHttpResult   cfg.MapStreamConfig   `yaml:"mapHttpResult" mapstructure:"mapHttpResult"`
@@ -615,12 +611,12 @@ func MakeConfig() *Config {
 			JoinStream:     cfg.JoinStreamConfig{ID: joinStreamId, Name: "JoinStream", IdService: operatorServiceId, IdSource: keyByJoinLeftId, IdSources: []int{keyByJoinLeftId, keyByJoinRightId}, JoinType: api.JoinTypeInner, JoinStorage: api.JoinStorageTypeHashMap},
 			SinkJoin:       cfg.SinkStreamConfig{ID: sinkJoinId, Name: "SinkJoin", IdService: operatorServiceId, IdSource: joinStreamId, IdEndpoint: sinkEndpointJoinId},
 
-			InputJoinLLeft:  cfg.InputStreamConfig{ID: inputJoinLLeftId, Name: "InputJoinLLeft", IdService: operatorServiceId, IdEndpoint: endpointJoinLLeftId, ValueType: "Message"},
-			KeyByJoinLLeft:  cfg.KeyByStreamConfig{ID: keyByJoinLLeftId, Name: "KeyByJoinLLeft", IdService: operatorServiceId, IdSource: inputJoinLLeftId, KeyType: "string", ValueType: "Message"},
-			InputJoinRLeft:  cfg.InputStreamConfig{ID: inputJoinRLeftId, Name: "InputJoinRLeft", IdService: operatorServiceId, IdEndpoint: endpointJoinRLeftId, ValueType: "Message"},
-			KeyByJoinRLeft:  cfg.KeyByStreamConfig{ID: keyByJoinRLeftId, Name: "KeyByJoinRLeft", IdService: operatorServiceId, IdSource: inputJoinRLeftId, KeyType: "string", ValueType: "Message"},
-			JoinStreamLeft:  cfg.JoinStreamConfig{ID: joinStreamLeftId, Name: "JoinStreamLeft", IdService: operatorServiceId, IdSource: keyByJoinLLeftId, IdSources: []int{keyByJoinLLeftId, keyByJoinRLeftId}, JoinType: api.JoinTypeLeft, JoinStorage: api.JoinStorageTypeHashMap},
-			SinkJoinLeft:    cfg.SinkStreamConfig{ID: sinkJoinLeftId, Name: "SinkJoinLeft", IdService: operatorServiceId, IdSource: joinStreamLeftId, IdEndpoint: sinkEndpointJoinLeftId},
+			InputJoinLLeft: cfg.InputStreamConfig{ID: inputJoinLLeftId, Name: "InputJoinLLeft", IdService: operatorServiceId, IdEndpoint: endpointJoinLLeftId, ValueType: "Message"},
+			KeyByJoinLLeft: cfg.KeyByStreamConfig{ID: keyByJoinLLeftId, Name: "KeyByJoinLLeft", IdService: operatorServiceId, IdSource: inputJoinLLeftId, KeyType: "string", ValueType: "Message"},
+			InputJoinRLeft: cfg.InputStreamConfig{ID: inputJoinRLeftId, Name: "InputJoinRLeft", IdService: operatorServiceId, IdEndpoint: endpointJoinRLeftId, ValueType: "Message"},
+			KeyByJoinRLeft: cfg.KeyByStreamConfig{ID: keyByJoinRLeftId, Name: "KeyByJoinRLeft", IdService: operatorServiceId, IdSource: inputJoinRLeftId, KeyType: "string", ValueType: "Message"},
+			JoinStreamLeft: cfg.JoinStreamConfig{ID: joinStreamLeftId, Name: "JoinStreamLeft", IdService: operatorServiceId, IdSource: keyByJoinLLeftId, IdSources: []int{keyByJoinLLeftId, keyByJoinRLeftId}, JoinType: api.JoinTypeLeft, JoinStorage: api.JoinStorageTypeHashMap},
+			SinkJoinLeft:   cfg.SinkStreamConfig{ID: sinkJoinLeftId, Name: "SinkJoinLeft", IdService: operatorServiceId, IdSource: joinStreamLeftId, IdEndpoint: sinkEndpointJoinLeftId},
 
 			// Right join pipeline
 			InputJoinLRight: cfg.InputStreamConfig{ID: inputJoinLRightId, Name: "InputJoinLRight", IdService: operatorServiceId, IdEndpoint: endpointJoinLRightId, ValueType: "Message"},
@@ -665,10 +661,10 @@ func MakeConfig() *Config {
 			MapHttpResult:   cfg.MapStreamConfig{ID: mapHttpResultId, Name: "MapHttpResult", IdService: operatorServiceId, IdSource: inputHttpResultId},
 		},
 		DataConnectors: struct {
-			HttpServer   cfg.HttpDataConnectorConfig   `yaml:"httpServer" mapstructure:"httpServer"`
-			CustomSink   cfg.CustomDataConnectorConfig `yaml:"customSink" mapstructure:"customSink"`
-			LocalSource  cfg.CustomDataConnectorConfig `yaml:"localSource" mapstructure:"localSource"`
-			HttpSink     cfg.HttpDataConnectorConfig   `yaml:"httpSink" mapstructure:"httpSink"`
+			HttpServer  cfg.HttpDataConnectorConfig   `yaml:"httpServer" mapstructure:"httpServer"`
+			CustomSink  cfg.CustomDataConnectorConfig `yaml:"customSink" mapstructure:"customSink"`
+			LocalSource cfg.CustomDataConnectorConfig `yaml:"localSource" mapstructure:"localSource"`
+			HttpSink    cfg.HttpDataConnectorConfig   `yaml:"httpSink" mapstructure:"httpSink"`
 		}{
 			HttpServer: cfg.HttpDataConnectorConfig{
 				ID:                   httpServerConnId,
@@ -698,28 +694,28 @@ func MakeConfig() *Config {
 			},
 		},
 		Endpoints: struct {
-			Map             cfg.HttpEndpointConfig   `yaml:"map" mapstructure:"map"`
-			Filter          cfg.HttpEndpointConfig   `yaml:"filter" mapstructure:"filter"`
-			FlatMap         cfg.HttpEndpointConfig   `yaml:"flatMap" mapstructure:"flatMap"`
-			FlatMapIterable cfg.HttpEndpointConfig   `yaml:"flatMapIterable" mapstructure:"flatMapIterable"`
-			Process         cfg.HttpEndpointConfig   `yaml:"process" mapstructure:"process"`
-			Split           cfg.HttpEndpointConfig   `yaml:"split" mapstructure:"split"`
-			Merge1          cfg.HttpEndpointConfig   `yaml:"merge1" mapstructure:"merge1"`
-			Merge2          cfg.HttpEndpointConfig   `yaml:"merge2" mapstructure:"merge2"`
-			Case            cfg.HttpEndpointConfig   `yaml:"case" mapstructure:"case"`
-			Delay           cfg.HttpEndpointConfig   `yaml:"delay" mapstructure:"delay"`
-			KeyBy           cfg.HttpEndpointConfig   `yaml:"keyBy" mapstructure:"keyBy"`
-			JoinLeft        cfg.HttpEndpointConfig   `yaml:"joinLeft" mapstructure:"joinLeft"`
-			JoinRight       cfg.HttpEndpointConfig   `yaml:"joinRight" mapstructure:"joinRight"`
-			JoinLLeft       cfg.HttpEndpointConfig   `yaml:"joinLLeft" mapstructure:"joinLLeft"`
-			JoinRLeft       cfg.HttpEndpointConfig   `yaml:"joinRLeft" mapstructure:"joinRLeft"`
-			JoinLRight      cfg.HttpEndpointConfig   `yaml:"joinLRight" mapstructure:"joinLRight"`
-			JoinRRight      cfg.HttpEndpointConfig   `yaml:"joinRRight" mapstructure:"joinRRight"`
-			JoinLOuter      cfg.HttpEndpointConfig   `yaml:"joinLOuter" mapstructure:"joinLOuter"`
-			JoinROuter      cfg.HttpEndpointConfig   `yaml:"joinROuter" mapstructure:"joinROuter"`
-			MultiJoin1      cfg.HttpEndpointConfig   `yaml:"multiJoin1" mapstructure:"multiJoin1"`
-			MultiJoin2      cfg.HttpEndpointConfig   `yaml:"multiJoin2" mapstructure:"multiJoin2"`
-			MultiJoin3      cfg.HttpEndpointConfig   `yaml:"multiJoin3" mapstructure:"multiJoin3"`
+			Map             cfg.HttpEndpointConfig `yaml:"map" mapstructure:"map"`
+			Filter          cfg.HttpEndpointConfig `yaml:"filter" mapstructure:"filter"`
+			FlatMap         cfg.HttpEndpointConfig `yaml:"flatMap" mapstructure:"flatMap"`
+			FlatMapIterable cfg.HttpEndpointConfig `yaml:"flatMapIterable" mapstructure:"flatMapIterable"`
+			Process         cfg.HttpEndpointConfig `yaml:"process" mapstructure:"process"`
+			Split           cfg.HttpEndpointConfig `yaml:"split" mapstructure:"split"`
+			Merge1          cfg.HttpEndpointConfig `yaml:"merge1" mapstructure:"merge1"`
+			Merge2          cfg.HttpEndpointConfig `yaml:"merge2" mapstructure:"merge2"`
+			Case            cfg.HttpEndpointConfig `yaml:"case" mapstructure:"case"`
+			Delay           cfg.HttpEndpointConfig `yaml:"delay" mapstructure:"delay"`
+			KeyBy           cfg.HttpEndpointConfig `yaml:"keyBy" mapstructure:"keyBy"`
+			JoinLeft        cfg.HttpEndpointConfig `yaml:"joinLeft" mapstructure:"joinLeft"`
+			JoinRight       cfg.HttpEndpointConfig `yaml:"joinRight" mapstructure:"joinRight"`
+			JoinLLeft       cfg.HttpEndpointConfig `yaml:"joinLLeft" mapstructure:"joinLLeft"`
+			JoinRLeft       cfg.HttpEndpointConfig `yaml:"joinRLeft" mapstructure:"joinRLeft"`
+			JoinLRight      cfg.HttpEndpointConfig `yaml:"joinLRight" mapstructure:"joinLRight"`
+			JoinRRight      cfg.HttpEndpointConfig `yaml:"joinRRight" mapstructure:"joinRRight"`
+			JoinLOuter      cfg.HttpEndpointConfig `yaml:"joinLOuter" mapstructure:"joinLOuter"`
+			JoinROuter      cfg.HttpEndpointConfig `yaml:"joinROuter" mapstructure:"joinROuter"`
+			MultiJoin1      cfg.HttpEndpointConfig `yaml:"multiJoin1" mapstructure:"multiJoin1"`
+			MultiJoin2      cfg.HttpEndpointConfig `yaml:"multiJoin2" mapstructure:"multiJoin2"`
+			MultiJoin3      cfg.HttpEndpointConfig `yaml:"multiJoin3" mapstructure:"multiJoin3"`
 
 			SinkMap             cfg.CustomEndpointConfig `yaml:"sinkMap" mapstructure:"sinkMap"`
 			SinkFilter          cfg.CustomEndpointConfig `yaml:"sinkFilter" mapstructure:"sinkFilter"`
@@ -738,13 +734,13 @@ func MakeConfig() *Config {
 			SinkJoinLeft        cfg.CustomEndpointConfig `yaml:"sinkJoinLeft" mapstructure:"sinkJoinLeft"`
 			SinkJoinRight       cfg.CustomEndpointConfig `yaml:"sinkJoinRight" mapstructure:"sinkJoinRight"`
 			SinkJoinOuter       cfg.CustomEndpointConfig `yaml:"sinkJoinOuter" mapstructure:"sinkJoinOuter"`
-			LocalSource             cfg.CustomEndpointConfig `yaml:"localSource" mapstructure:"localSource"`
-			SinkLocalSource         cfg.CustomEndpointConfig `yaml:"sinkLocalSource" mapstructure:"sinkLocalSource"`
-			LocalSourceResult       cfg.CustomEndpointConfig `yaml:"localSourceResult" mapstructure:"localSourceResult"`
-			HttpSinkIn              cfg.HttpEndpointConfig   `yaml:"httpSinkIn" mapstructure:"httpSinkIn"`
-			SinkHttpSinkOut         cfg.HttpEndpointConfig   `yaml:"sinkHttpSinkOut" mapstructure:"sinkHttpSinkOut"`
-			SinkMultiJoin           cfg.CustomEndpointConfig `yaml:"sinkMultiJoin" mapstructure:"sinkMultiJoin"`
-			HttpResult              cfg.HttpEndpointConfig   `yaml:"httpResult" mapstructure:"httpResult"`
+			LocalSource         cfg.CustomEndpointConfig `yaml:"localSource" mapstructure:"localSource"`
+			SinkLocalSource     cfg.CustomEndpointConfig `yaml:"sinkLocalSource" mapstructure:"sinkLocalSource"`
+			LocalSourceResult   cfg.CustomEndpointConfig `yaml:"localSourceResult" mapstructure:"localSourceResult"`
+			HttpSinkIn          cfg.HttpEndpointConfig   `yaml:"httpSinkIn" mapstructure:"httpSinkIn"`
+			SinkHttpSinkOut     cfg.HttpEndpointConfig   `yaml:"sinkHttpSinkOut" mapstructure:"sinkHttpSinkOut"`
+			SinkMultiJoin       cfg.CustomEndpointConfig `yaml:"sinkMultiJoin" mapstructure:"sinkMultiJoin"`
+			HttpResult          cfg.HttpEndpointConfig   `yaml:"httpResult" mapstructure:"httpResult"`
 		}{
 			Map:             cfg.HttpEndpointConfig{ID: endpointMapId, Name: "Map", IdDataConnector: httpServerConnId, HttpMethodType: api.HTTPMethodTypePOST, Path: "/map"},
 			Filter:          cfg.HttpEndpointConfig{ID: endpointFilterId, Name: "Filter", IdDataConnector: httpServerConnId, HttpMethodType: api.HTTPMethodTypePOST, Path: "/filter"},

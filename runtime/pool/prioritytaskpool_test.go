@@ -36,7 +36,7 @@ func (c *minimalConfig) GetPools() []*config.PoolConfig                  { retur
 func (c *minimalConfig) GetLinks() []*config.LinkConfig                  { return nil }
 func (c *minimalConfig) GetModules() []*config.ModuleConfig              { return nil }
 func (c *minimalConfig) GetTypes() []*config.TypeConfig                  { return nil }
-func (c *minimalConfig) GetProperty(_ string) interface{}                { return nil }
+func (c *minimalConfig) Properties() config.Properties                   { return config.Properties{} }
 func (c *minimalConfig) ApplyEnvironment() error                         { return nil }
 
 type noopLogger struct{}

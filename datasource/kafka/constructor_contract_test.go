@@ -34,9 +34,13 @@ func TestOrdinaryKafkaConstructorKeepsApplicationPropertiesOpaque(t *testing.T) 
 	if err := yaml.Unmarshal([]byte("id: 2\nname: events\nidDataConnector: 1\nbatchMaxRecords: application-defined\nbatchMaxWaitMs: 50\nexternalOffsets: true\n"), &endpoint); err != nil {
 		t.Fatal(err)
 	}
-	if endpoint.GetProperty("batchMaxRecords") != "application-defined" || endpoint.GetProperty("batchMaxWaitMs") != 50 || endpoint.GetProperty("externalOffsets") != true {
-		t.Fatal("application properties were consumed by SDK fields", endpoint.Properties)
+	records, hasRecords, recordsErr := endpoint.Properties().String("batchMaxRecords")
+	wait, hasWait, waitErr := endpoint.Properties().Int("batchMaxWaitMs")
+	offsets, hasOffsets, offsetsErr := endpoint.Properties().Bool("externalOffsets")
+	if records != "application-defined" || !hasRecords || recordsErr != nil || wait != 50 || !hasWait || waitErr != nil || !offsets || !hasOffsets || offsetsErr != nil {
+		t.Fatal("application properties were consumed by SDK fields")
 	}
+
 	cfg, err := config.NewRuntimeConfig(constructorConfig{&endpoint})
 	if err != nil {
 		t.Fatal(err)

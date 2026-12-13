@@ -65,7 +65,10 @@ func TestNATSConfigPreservesNativeFieldsAndCreationOptIn(t *testing.T) {
 	var c NATSDataConnectorConfig
 	require.NoError(t, yaml.Unmarshal([]byte("id: 7\nname: events\ntype: 8\nservers: [nats://localhost:4222]\noperationTimeoutMs: 1250\napplicationOption: keep\n"), &c))
 	require.NoError(t, c.Validate())
-	require.Equal(t, "keep", c.GetProperty("applicationOption"))
+	value, present, err := c.Properties().String("applicationOption")
+	require.NoError(t, err)
+	require.True(t, present)
+	require.Equal(t, "keep", value)
 	a := DataConnectorConfigToAPI(&c)
 	require.Equal(t, api.DataConnectorTypeJetStream, a.Type)
 	require.Equal(t, c.Servers, *a.Servers)

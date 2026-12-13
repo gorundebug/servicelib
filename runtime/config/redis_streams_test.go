@@ -11,7 +11,10 @@ func TestRedisStreamsConfigProjection(t *testing.T) {
 	var c RedisStreamsDataConnectorConfig
 	require.NoError(t, yaml.Unmarshal([]byte("id: 10\nservers: [rediss://localhost:6379]\nredisDatabase: 3\nimplementation: go-redis\nextra: retained\n"), &c))
 	require.NoError(t, c.Validate())
-	require.Equal(t, "retained", c.GetProperty("extra"))
+	value, present, err := c.Properties().String("extra")
+	require.NoError(t, err)
+	require.True(t, present)
+	require.Equal(t, "retained", value)
 	a := DataConnectorConfigToAPI(&c)
 	require.Equal(t, api.DataConnectorTypeRedisStreams, a.Type)
 	require.Equal(t, 3, *a.RedisDatabase)

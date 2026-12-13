@@ -38,7 +38,7 @@ var _ RuntimeEnvironment = (*ServiceApp)(nil)
 type ServiceApp struct {
 	configNotificationMu  sync.Mutex
 	configListenersMu     sync.Mutex
-	configListeners       []environment.ConfigListener
+	configListeners       []*configListenerRegistration
 	configListenersClosed bool
 	id                    int
 	config                atomic.Pointer[config.RuntimeConfig]
@@ -92,42 +92,48 @@ func (app *ServiceApp) GetRuntime() ServiceExecutionRuntime {
 	return app
 }
 
-// RegisterConfigListener registers a service-lifetime observer. Registration does
-// not replay the current config: the maker already receives its initial config.
+// RegisterConfigListener registers a service-lifetime two-phase participant.
+// See environment.ServiceEnvironment.RegisterConfigListener for the contract and example.
 func (app *ServiceApp) RegisterConfigListener(listener environment.ConfigListener) {
-	if listener == nil {
-		panic("nil config listener")
+	owner := configListenerOwner{kind: "service", id: app.id}
+	if snapshot := app.config.Load(); snapshot != nil {
+		owner.initialGeneration = snapshot.Generation()
+		if service := snapshot.GetServiceConfigByID(app.id); service != nil {
+			owner.name = service.Name
+		}
 	}
-	app.configListenersMu.Lock()
-	defer app.configListenersMu.Unlock()
-	if app.configListenersClosed {
-		panic("config listener registered after service stop")
-	}
-	app.configListeners = append(app.configListeners, listener)
+	app.registerConfigListener(owner, listener)
 }
 
-func (app *ServiceApp) updateConfig(ctx context.Context, cfg *config.RuntimeConfig) {
+func (app *ServiceApp) updateConfig(ctx context.Context, cfg *config.RuntimeConfig) bool {
 	app.configNotificationMu.Lock()
 	defer app.configNotificationMu.Unlock()
-	app.config.Store(cfg)
-	app.environment.ReloadConfig()
 	app.configListenersMu.Lock()
-	listeners := append([]environment.ConfigListener(nil), app.configListeners...)
+	listeners := append([]*configListenerRegistration(nil), app.configListeners...)
 	closed := app.configListenersClosed
 	app.configListenersMu.Unlock()
 	if closed {
-		return
+		return false
+	}
+	accepted := true
+	for _, listener := range listeners {
+		if !listener.verify(ctx, cfg, app.environment.Log()) {
+			accepted = false
+		}
+	}
+	if !accepted {
+		return false
+	}
+	// Publication cannot precede the common verification barrier.
+	app.config.Store(cfg)
+	app.environment.ReloadConfig()
+	for _, listener := range listeners {
+		listener.apply(ctx, cfg, app.environment.Log())
 	}
 	for _, listener := range listeners {
-		func() {
-			defer func() {
-				if failure := recover(); failure != nil {
-					app.environment.Log().Error(ctx, "config listener failed", log.Err(fmt.Errorf("%v", failure)))
-				}
-			}()
-			listener(cfg)
-		}()
+		listener.recordApplied(ctx, cfg)
 	}
+	return true
 }
 
 func (app *ServiceApp) closeConfigListeners() {
@@ -416,7 +422,6 @@ func (app *ServiceApp) initRuntime(ctx context.Context,
 				poolConfig = &config.PoolConfig{
 					Name:           cs.PoolName,
 					ExecutorsCount: 1,
-					Properties:     nil,
 				}
 			}
 			if _, ok := app.taskPools[poolConfig.Name]; !ok {
@@ -432,7 +437,6 @@ func (app *ServiceApp) initRuntime(ctx context.Context,
 				poolConfig = &config.PoolConfig{
 					Name:           cs.PoolName,
 					ExecutorsCount: 1,
-					Properties:     nil,
 				}
 			}
 			if _, ok := app.priorityTaskPools[poolConfig.Name]; !ok {

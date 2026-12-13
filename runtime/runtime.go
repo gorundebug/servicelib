@@ -8,7 +8,6 @@
 package runtime
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"os"
@@ -20,7 +19,6 @@ import (
 
 	"github.com/fsnotify/fsnotify"
 	"github.com/rs/xid"
-	"github.com/spf13/viper"
 
 	"github.com/gorundebug/servicelib/runtime/config"
 	"github.com/gorundebug/servicelib/runtime/contextvalue"
@@ -47,7 +45,8 @@ type ServiceLoader interface {
 }
 
 type ServiceExecutionRuntime interface {
-	updateConfig(ctx context.Context, config *config.RuntimeConfig)
+	updateConfig(ctx context.Context, config *config.RuntimeConfig) bool
+	registerConfigListener(configListenerOwner, environment.ConfigListener)
 	initRuntime(
 		ctx context.Context,
 		name string,
@@ -83,7 +82,6 @@ type serviceLoader[Environment RuntimeEnvironment, Cfg config.Config] struct {
 	watcher                    *fsnotify.Watcher
 	wg                         sync.WaitGroup
 	service                    Environment
-	viper                      *viper.Viper
 	configReloadSuccessCounter metrics.Int64Counter
 	configReloadErrorCounter   metrics.Int64Counter
 }
@@ -101,6 +99,7 @@ func (l *serviceLoader[Environment, Cfg]) createConfigReloadCounters(ctx context
 	if err != nil {
 		l.service.Log().Error(ctx, "failed to create config_reloads_total counter", log.Err(err))
 	}
+
 }
 
 func (l *serviceLoader[Environment, Cfg]) Stop(ctx context.Context) {
@@ -122,8 +121,6 @@ func (l *serviceLoader[Environment, Cfg]) init(
 	configMaker func() Cfg,
 ) error {
 
-	l.viper = viper.New()
-	l.viper.SetConfigType("yaml")
 	l.service = serviceMaker()
 	cfg := configMaker()
 
@@ -198,16 +195,8 @@ func (l *serviceLoader[Environment, Cfg]) init(
 			return fmt.Errorf("error reading override config file: %w", err)
 		}
 
-		if err = l.viper.ReadConfig(bytes.NewReader(configData)); err != nil {
-			return fmt.Errorf("viper read config error: %w", err)
-		}
-
-		if err = l.viper.MergeConfig(bytes.NewReader(overrideData)); err != nil {
-			return fmt.Errorf("viper merge config error: %w", err)
-		}
-
-		if err := l.viper.Unmarshal(cfg); err != nil {
-			return fmt.Errorf("unmarshal config error: %w", err)
+		if err := config.DecodeConfigurationOverlays(cfg, configData, overrideData); err != nil {
+			return fmt.Errorf("decode config error: %w", err)
 		}
 
 		if err := cfg.ApplyEnvironment(); err != nil {
@@ -272,29 +261,9 @@ func (l *serviceLoader[Environment, Cfg]) init(
 							continue
 						}
 
-						newViper := viper.New()
-						newViper.SetConfigType("yaml")
-
-						if err := newViper.ReadConfig(bytes.NewReader(newConfigData)); err != nil {
-							l.service.Log().Error(ctx, "viper read config error", log.Err(err))
-							if l.configReloadErrorCounter != nil {
-								l.configReloadErrorCounter.Inc(ctx)
-							}
-							continue
-						}
-
-						if err := newViper.MergeConfig(bytes.NewReader(newOverrideData)); err != nil {
-							l.service.Log().Error(ctx, "viper merge config error", log.Err(err))
-							if l.configReloadErrorCounter != nil {
-								l.configReloadErrorCounter.Inc(ctx)
-							}
-							continue
-						}
-
 						newCfg := configMaker()
-
-						if err := newViper.Unmarshal(newCfg); err != nil {
-							l.service.Log().Error(ctx, "viper unmarshal config error", log.Err(err))
+						if err := config.DecodeConfigurationOverlays(newCfg, newConfigData, newOverrideData); err != nil {
+							l.service.Log().Error(ctx, "decode config error", log.Err(err))
 							if l.configReloadErrorCounter != nil {
 								l.configReloadErrorCounter.Inc(ctx)
 							}
@@ -318,11 +287,13 @@ func (l *serviceLoader[Environment, Cfg]) init(
 							continue
 						}
 
-						l.viper = newViper
-						if l.configReloadSuccessCounter != nil {
-							l.configReloadSuccessCounter.Inc(ctx)
+						if l.service.GetRuntime().updateConfig(ctx, newRuntimeCfg) {
+							if l.configReloadSuccessCounter != nil {
+								l.configReloadSuccessCounter.Inc(ctx)
+							}
+						} else if l.configReloadErrorCounter != nil {
+							l.configReloadErrorCounter.Inc(ctx)
 						}
-						l.service.GetRuntime().updateConfig(ctx, newRuntimeCfg)
 					}
 				case err, ok := <-l.watcher.Errors:
 					if ok {
@@ -333,12 +304,8 @@ func (l *serviceLoader[Environment, Cfg]) init(
 		}()
 
 	} else {
-		if err := l.viper.ReadConfig(bytes.NewReader(configData)); err != nil {
-			return fmt.Errorf("viper read config error: %w", err)
-		}
-
-		if err := l.viper.Unmarshal(cfg); err != nil {
-			return fmt.Errorf("unmarshal config error: %w", err)
+		if err := config.DecodeConfigurationOverlays(cfg, configData); err != nil {
+			return fmt.Errorf("decode config error: %w", err)
 		}
 
 		if err := cfg.ApplyEnvironment(); err != nil {

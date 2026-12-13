@@ -13,22 +13,22 @@ import (
 
 // RabbitMQDataConnectorConfig configures the official RabbitMQ AMQP 1.0 client.
 type RabbitMQDataConnectorConfig struct {
-	ID                  int                             `yaml:"id,omitempty" mapstructure:"id"`
-	Name                string                          `yaml:"name,omitempty" mapstructure:"name"`
-	Implementation      api.DataConnectorImplementation `yaml:"implementation,omitempty" mapstructure:"implementation"`
-	ProgrammingLanguage api.ProgrammingLanguage         `yaml:"programmingLanguage,omitempty" mapstructure:"programmingLanguage"`
-	VirtualHost         string                          `yaml:"virtualHost,omitempty" mapstructure:"virtualHost"`
-	Servers             []string                        `yaml:"servers,omitempty" mapstructure:"servers"`
-	ConnectTimeoutMs    int                             `yaml:"connectTimeoutMs,omitempty" mapstructure:"connectTimeoutMs"`
-	OperationTimeoutMs  int                             `yaml:"operationTimeoutMs,omitempty" mapstructure:"operationTimeoutMs"`
-	Username            string                          `yaml:"username,omitempty" mapstructure:"username"`
-	Password            string                          `yaml:"password,omitempty" mapstructure:"password"`
-	TLSEnabled          bool                            `yaml:"tlsEnabled,omitempty" mapstructure:"tlsEnabled"`
-	TLSServerName       string                          `yaml:"tlsServerName,omitempty" mapstructure:"tlsServerName"`
-	TLSCAFile           string                          `yaml:"tlsCaFile,omitempty" mapstructure:"tlsCaFile"`
-	TLSCertFile         string                          `yaml:"tlsCertFile,omitempty" mapstructure:"tlsCertFile"`
-	TLSKeyFile          string                          `yaml:"tlsKeyFile,omitempty" mapstructure:"tlsKeyFile"`
-	Properties          map[string]interface{}          `yaml:",inline" mapstructure:",remain"`
+	ID                  int                             `yaml:"id,omitempty" mapstructure:"id" json:"id"`
+	Name                string                          `yaml:"name,omitempty" mapstructure:"name" json:"name"`
+	Implementation      api.DataConnectorImplementation `yaml:"implementation,omitempty" mapstructure:"implementation" json:"implementation"`
+	ProgrammingLanguage api.ProgrammingLanguage         `yaml:"programmingLanguage,omitempty" mapstructure:"programmingLanguage" json:"programmingLanguage"`
+	VirtualHost         string                          `yaml:"virtualHost,omitempty" mapstructure:"virtualHost" json:"virtualHost"`
+	Servers             []string                        `yaml:"servers,omitempty" mapstructure:"servers" json:"servers"`
+	ConnectTimeoutMs    int                             `yaml:"connectTimeoutMs,omitempty" mapstructure:"connectTimeoutMs" json:"connectTimeoutMs"`
+	OperationTimeoutMs  int                             `yaml:"operationTimeoutMs,omitempty" mapstructure:"operationTimeoutMs" json:"operationTimeoutMs"`
+	Username            string                          `yaml:"username,omitempty" mapstructure:"username" json:"username"`
+	Password            string                          `yaml:"password,omitempty" mapstructure:"password" json:"password"`
+	TLSEnabled          bool                            `yaml:"tlsEnabled,omitempty" mapstructure:"tlsEnabled" json:"tlsEnabled"`
+	TLSServerName       string                          `yaml:"tlsServerName,omitempty" mapstructure:"tlsServerName" json:"tlsServerName"`
+	TLSCAFile           string                          `yaml:"tlsCaFile,omitempty" mapstructure:"tlsCaFile" json:"tlsCaFile"`
+	TLSCertFile         string                          `yaml:"tlsCertFile,omitempty" mapstructure:"tlsCertFile" json:"tlsCertFile"`
+	TLSKeyFile          string                          `yaml:"tlsKeyFile,omitempty" mapstructure:"tlsKeyFile" json:"tlsKeyFile"`
+	PropertyHolder      `yaml:"-" mapstructure:"-" json:"-"`
 }
 
 func (c *RabbitMQDataConnectorConfig) GetID() int      { return c.ID }
@@ -39,7 +39,6 @@ func (c *RabbitMQDataConnectorConfig) GetType() api.DataConnectorType {
 func (c *RabbitMQDataConnectorConfig) GetImplementation() api.DataConnectorImplementation {
 	return c.Implementation
 }
-func (c *RabbitMQDataConnectorConfig) GetProperty(name string) interface{} { return c.Properties[name] }
 
 // Timeouts are validated once before connecting, not per message.
 func (c *RabbitMQDataConnectorConfig) ConnectTimeout() time.Duration {
@@ -63,7 +62,7 @@ func (c *RabbitMQDataConnectorConfig) Validate() error {
 		return errors.New("RabbitMQ Go requires the official rabbitmq-amqp-go-client AMQP 1.0 implementation")
 	}
 	for _, unsupported := range []string{"token", "credentialsFile"} {
-		if _, present := c.Properties[unsupported]; present {
+		if c.Properties().Has(unsupported) {
 			return errors.New("RabbitMQ does not support token or credentialsFile authentication")
 		}
 	}
@@ -112,35 +111,34 @@ func (c *RabbitMQDataConnectorConfig) Validate() error {
 }
 
 type RabbitMQEndpointConfig struct {
-	ID                       int                      `yaml:"id,omitempty" mapstructure:"id"`
-	Name                     string                   `yaml:"name,omitempty" mapstructure:"name"`
-	IdDataConnector          int                      `yaml:"idDataConnector,omitempty" mapstructure:"idDataConnector"`
-	Enabled                  bool                     `yaml:"enabled,omitempty" mapstructure:"enabled"`
-	TracingEnabled           bool                     `yaml:"tracingEnabled,omitempty" mapstructure:"tracingEnabled"`
-	QueueName                string                   `yaml:"queueName,omitempty" mapstructure:"queueName"`
-	ExchangeName             string                   `yaml:"exchangeName,omitempty" mapstructure:"exchangeName"`
-	RoutingKey               string                   `yaml:"routingKey,omitempty" mapstructure:"routingKey"`
-	QueueType                api.RabbitMQQueueType    `yaml:"queueType,omitempty" mapstructure:"queueType"`
-	ExchangeType             api.RabbitMQExchangeType `yaml:"exchangeType,omitempty" mapstructure:"exchangeType"`
-	CreateQueue              bool                     `yaml:"createQueue,omitempty" mapstructure:"createQueue"`
-	CreateExchange           bool                     `yaml:"createExchange,omitempty" mapstructure:"createExchange"`
-	CreateBinding            bool                     `yaml:"createBinding,omitempty" mapstructure:"createBinding"`
-	ConsumerCredits          int                      `yaml:"consumerCredits,omitempty" mapstructure:"consumerCredits"`
-	PublisherMaxInFlight     int                      `yaml:"publisherMaxInFlight,omitempty" mapstructure:"publisherMaxInFlight"`
-	FunctionName             string                   `yaml:"functionName,omitempty" mapstructure:"functionName"`
-	FunctionPackage          string                   `yaml:"functionPackage,omitempty" mapstructure:"functionPackage"`
-	FunctionModule           string                   `yaml:"functionModule,omitempty" mapstructure:"functionModule"`
-	FunctionDescription      string                   `yaml:"functionDescription,omitempty" mapstructure:"functionDescription"`
-	FunctionInitializerGroup string                   `yaml:"functionInitializerGroup,omitempty" mapstructure:"functionInitializerGroup"`
-	PublicFunction           bool                     `yaml:"publicFunction,omitempty" mapstructure:"publicFunction"`
-	Properties               map[string]interface{}   `yaml:",inline" mapstructure:",remain"`
+	ID                       int                      `yaml:"id,omitempty" mapstructure:"id" json:"id"`
+	Name                     string                   `yaml:"name,omitempty" mapstructure:"name" json:"name"`
+	IdDataConnector          int                      `yaml:"idDataConnector,omitempty" mapstructure:"idDataConnector" json:"idDataConnector"`
+	Enabled                  bool                     `yaml:"enabled,omitempty" mapstructure:"enabled" json:"enabled"`
+	TracingEnabled           bool                     `yaml:"tracingEnabled,omitempty" mapstructure:"tracingEnabled" json:"tracingEnabled"`
+	QueueName                string                   `yaml:"queueName,omitempty" mapstructure:"queueName" json:"queueName"`
+	ExchangeName             string                   `yaml:"exchangeName,omitempty" mapstructure:"exchangeName" json:"exchangeName"`
+	RoutingKey               string                   `yaml:"routingKey,omitempty" mapstructure:"routingKey" json:"routingKey"`
+	QueueType                api.RabbitMQQueueType    `yaml:"queueType,omitempty" mapstructure:"queueType" json:"queueType"`
+	ExchangeType             api.RabbitMQExchangeType `yaml:"exchangeType,omitempty" mapstructure:"exchangeType" json:"exchangeType"`
+	CreateQueue              bool                     `yaml:"createQueue,omitempty" mapstructure:"createQueue" json:"createQueue"`
+	CreateExchange           bool                     `yaml:"createExchange,omitempty" mapstructure:"createExchange" json:"createExchange"`
+	CreateBinding            bool                     `yaml:"createBinding,omitempty" mapstructure:"createBinding" json:"createBinding"`
+	ConsumerCredits          int                      `yaml:"consumerCredits,omitempty" mapstructure:"consumerCredits" json:"consumerCredits"`
+	PublisherMaxInFlight     int                      `yaml:"publisherMaxInFlight,omitempty" mapstructure:"publisherMaxInFlight" json:"publisherMaxInFlight"`
+	FunctionName             string                   `yaml:"functionName,omitempty" mapstructure:"functionName" json:"functionName"`
+	FunctionPackage          string                   `yaml:"functionPackage,omitempty" mapstructure:"functionPackage" json:"functionPackage"`
+	FunctionModule           string                   `yaml:"functionModule,omitempty" mapstructure:"functionModule" json:"functionModule"`
+	FunctionDescription      string                   `yaml:"functionDescription,omitempty" mapstructure:"functionDescription" json:"functionDescription"`
+	FunctionInitializerGroup string                   `yaml:"functionInitializerGroup,omitempty" mapstructure:"functionInitializerGroup" json:"functionInitializerGroup"`
+	PublicFunction           bool                     `yaml:"publicFunction,omitempty" mapstructure:"publicFunction" json:"publicFunction"`
+	PropertyHolder           `yaml:"-" mapstructure:"-" json:"-"`
 }
 
-func (e *RabbitMQEndpointConfig) GetID() int                          { return e.ID }
-func (e *RabbitMQEndpointConfig) GetName() string                     { return e.Name }
-func (e *RabbitMQEndpointConfig) GetIdDataConnector() int             { return e.IdDataConnector }
-func (e *RabbitMQEndpointConfig) GetTracingEnabled() bool             { return e.TracingEnabled }
-func (e *RabbitMQEndpointConfig) GetProperty(name string) interface{} { return e.Properties[name] }
+func (e *RabbitMQEndpointConfig) GetID() int              { return e.ID }
+func (e *RabbitMQEndpointConfig) GetName() string         { return e.Name }
+func (e *RabbitMQEndpointConfig) GetIdDataConnector() int { return e.IdDataConnector }
+func (e *RabbitMQEndpointConfig) GetTracingEnabled() bool { return e.TracingEnabled }
 
 func (e *RabbitMQEndpointConfig) Credits() int {
 	if e.ConsumerCredits == 0 {

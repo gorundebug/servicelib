@@ -123,17 +123,17 @@ type Config struct {
 
 	DataConnectors struct {
 		GrpcSource  cfg.GrpcDataConnectorConfig   `yaml:"grpcSource" mapstructure:"grpcSource"`
-		CustomSink  cfg.CustomDataConnectorConfig  `yaml:"customSink" mapstructure:"customSink"`
-		LocalSource cfg.CustomDataConnectorConfig  `yaml:"localSource" mapstructure:"localSource"`
-		GrpcSink    cfg.GrpcDataConnectorConfig    `yaml:"grpcSink" mapstructure:"grpcSink"`
+		CustomSink  cfg.CustomDataConnectorConfig `yaml:"customSink" mapstructure:"customSink"`
+		LocalSource cfg.CustomDataConnectorConfig `yaml:"localSource" mapstructure:"localSource"`
+		GrpcSink    cfg.GrpcDataConnectorConfig   `yaml:"grpcSink" mapstructure:"grpcSink"`
 	} `yaml:"dataConnectors" mapstructure:"dataConnectors"`
 
 	Endpoints struct {
 		// gRPC source endpoints
-		GrpcSrcUnary        cfg.GrpcEndpointConfig   `yaml:"grpcSrcUnary" mapstructure:"grpcSrcUnary"`
-		GrpcSrcServerStream cfg.GrpcEndpointConfig   `yaml:"grpcSrcServerStream" mapstructure:"grpcSrcServerStream"`
-		GrpcSrcClientStream cfg.GrpcEndpointConfig   `yaml:"grpcSrcClientStream" mapstructure:"grpcSrcClientStream"`
-		GrpcSrcBidiStream   cfg.GrpcEndpointConfig   `yaml:"grpcSrcBidiStream" mapstructure:"grpcSrcBidiStream"`
+		GrpcSrcUnary        cfg.GrpcEndpointConfig `yaml:"grpcSrcUnary" mapstructure:"grpcSrcUnary"`
+		GrpcSrcServerStream cfg.GrpcEndpointConfig `yaml:"grpcSrcServerStream" mapstructure:"grpcSrcServerStream"`
+		GrpcSrcClientStream cfg.GrpcEndpointConfig `yaml:"grpcSrcClientStream" mapstructure:"grpcSrcClientStream"`
+		GrpcSrcBidiStream   cfg.GrpcEndpointConfig `yaml:"grpcSrcBidiStream" mapstructure:"grpcSrcBidiStream"`
 
 		// Custom sink endpoints
 		SinkGrpcSrcUnary        cfg.CustomEndpointConfig `yaml:"sinkGrpcSrcUnary" mapstructure:"sinkGrpcSrcUnary"`
@@ -156,10 +156,8 @@ type Config struct {
 		GrpcSrcUnaryResult cfg.GrpcEndpointConfig `yaml:"grpcSrcUnaryResult" mapstructure:"grpcSrcUnaryResult"`
 	} `yaml:"endpoints" mapstructure:"endpoints"`
 
-	Properties map[string]interface{} `yaml:",inline" mapstructure:",remain"`
+	cfg.PropertyHolder `yaml:"-" mapstructure:"-"`
 }
-
-func (c *Config) GetProperty(name string) interface{} { return c.Properties[name] }
 
 func (c *Config) GetServices() []*cfg.ServiceConfig {
 	return []*cfg.ServiceConfig{&c.Services.GrpcService}
@@ -202,7 +200,7 @@ func (c *Config) GetEndpoints() []cfg.EndpointConfig {
 	}
 }
 
-func (c *Config) GetPools() []*cfg.PoolConfig    { return nil }
+func (c *Config) GetPools() []*cfg.PoolConfig     { return nil }
 func (c *Config) GetLinks() []*cfg.LinkConfig     { return nil }
 func (c *Config) GetModules() []*cfg.ModuleConfig { return nil }
 func (c *Config) GetTypes() []*cfg.TypeConfig     { return nil }
@@ -286,9 +284,9 @@ func MakeConfig() *Config {
 		},
 		DataConnectors: struct {
 			GrpcSource  cfg.GrpcDataConnectorConfig   `yaml:"grpcSource" mapstructure:"grpcSource"`
-			CustomSink  cfg.CustomDataConnectorConfig  `yaml:"customSink" mapstructure:"customSink"`
-			LocalSource cfg.CustomDataConnectorConfig  `yaml:"localSource" mapstructure:"localSource"`
-			GrpcSink    cfg.GrpcDataConnectorConfig    `yaml:"grpcSink" mapstructure:"grpcSink"`
+			CustomSink  cfg.CustomDataConnectorConfig `yaml:"customSink" mapstructure:"customSink"`
+			LocalSource cfg.CustomDataConnectorConfig `yaml:"localSource" mapstructure:"localSource"`
+			GrpcSink    cfg.GrpcDataConnectorConfig   `yaml:"grpcSink" mapstructure:"grpcSink"`
 		}{
 			GrpcSource: cfg.GrpcDataConnectorConfig{
 				ID:             GrpcSourceConnId,
@@ -312,10 +310,10 @@ func MakeConfig() *Config {
 			},
 		},
 		Endpoints: struct {
-			GrpcSrcUnary        cfg.GrpcEndpointConfig   `yaml:"grpcSrcUnary" mapstructure:"grpcSrcUnary"`
-			GrpcSrcServerStream cfg.GrpcEndpointConfig   `yaml:"grpcSrcServerStream" mapstructure:"grpcSrcServerStream"`
-			GrpcSrcClientStream cfg.GrpcEndpointConfig   `yaml:"grpcSrcClientStream" mapstructure:"grpcSrcClientStream"`
-			GrpcSrcBidiStream   cfg.GrpcEndpointConfig   `yaml:"grpcSrcBidiStream" mapstructure:"grpcSrcBidiStream"`
+			GrpcSrcUnary        cfg.GrpcEndpointConfig `yaml:"grpcSrcUnary" mapstructure:"grpcSrcUnary"`
+			GrpcSrcServerStream cfg.GrpcEndpointConfig `yaml:"grpcSrcServerStream" mapstructure:"grpcSrcServerStream"`
+			GrpcSrcClientStream cfg.GrpcEndpointConfig `yaml:"grpcSrcClientStream" mapstructure:"grpcSrcClientStream"`
+			GrpcSrcBidiStream   cfg.GrpcEndpointConfig `yaml:"grpcSrcBidiStream" mapstructure:"grpcSrcBidiStream"`
 
 			SinkGrpcSrcUnary        cfg.CustomEndpointConfig `yaml:"sinkGrpcSrcUnary" mapstructure:"sinkGrpcSrcUnary"`
 			SinkGrpcSrcServerStream cfg.CustomEndpointConfig `yaml:"sinkGrpcSrcServerStream" mapstructure:"sinkGrpcSrcServerStream"`

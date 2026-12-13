@@ -81,11 +81,7 @@ type Config struct {
 		Model cfg.ModuleConfig `yaml:"model" mapstructure:"model"`
 	} `yaml:"modules" mapstructure:"modules"`
 
-	Properties map[string]interface{} `yaml:",inline" mapstructure:",remain"`
-}
-
-func (c *Config) GetProperty(name string) interface{} {
-	return c.Properties[name]
+	cfg.PropertyHolder `yaml:"-" mapstructure:"-"`
 }
 
 func (c *Config) GetServices() []*cfg.ServiceConfig {

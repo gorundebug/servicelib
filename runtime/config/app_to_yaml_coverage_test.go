@@ -133,6 +133,12 @@ func walkJSONFields(t reflect.Type, seen map[reflect.Type]bool, counts map[strin
 	for t.Kind() == reflect.Pointer || t.Kind() == reflect.Slice || t.Kind() == reflect.Map {
 		t = t.Elem()
 	}
+	// Deployment is serialized in full through its JSON contract by deploymentYAML.
+	// Its nested keys do not appear as handwritten map keys in app_to_yaml.go.
+	// TestAppToYamlPreservesDeployment verifies that delegated serialization.
+	if t == reflect.TypeOf(api.DeploymentSettings{}) {
+		return
+	}
 	if t.Kind() != reflect.Struct || seen[t] {
 		return
 	}

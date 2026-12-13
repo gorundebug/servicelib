@@ -11,20 +11,20 @@ import (
 )
 
 type PulsarDataConnectorConfig struct {
-	ID                  int                             `yaml:"id,omitempty" mapstructure:"id"`
-	Name                string                          `yaml:"name,omitempty" mapstructure:"name"`
-	Implementation      api.DataConnectorImplementation `yaml:"implementation,omitempty" mapstructure:"implementation"`
-	ProgrammingLanguage api.ProgrammingLanguage         `yaml:"programmingLanguage,omitempty" mapstructure:"programmingLanguage"`
-	Servers             []string                        `yaml:"servers,omitempty" mapstructure:"servers"`
-	AdminURL            string                          `yaml:"adminUrl,omitempty" mapstructure:"adminUrl"`
-	ConnectTimeoutMs    int                             `yaml:"connectTimeoutMs,omitempty" mapstructure:"connectTimeoutMs"`
-	OperationTimeoutMs  int                             `yaml:"operationTimeoutMs,omitempty" mapstructure:"operationTimeoutMs"`
-	AdminToken          string                          `yaml:"adminToken,omitempty" mapstructure:"adminToken"`
-	Token               string                          `yaml:"token,omitempty" mapstructure:"token"`
-	TLSCAFile           string                          `yaml:"tlsCaFile,omitempty" mapstructure:"tlsCaFile"`
-	TLSCertFile         string                          `yaml:"tlsCertFile,omitempty" mapstructure:"tlsCertFile"`
-	TLSKeyFile          string                          `yaml:"tlsKeyFile,omitempty" mapstructure:"tlsKeyFile"`
-	Properties          map[string]interface{}          `yaml:",inline" mapstructure:",remain"`
+	ID                  int                             `yaml:"id,omitempty" mapstructure:"id" json:"id"`
+	Name                string                          `yaml:"name,omitempty" mapstructure:"name" json:"name"`
+	Implementation      api.DataConnectorImplementation `yaml:"implementation,omitempty" mapstructure:"implementation" json:"implementation"`
+	ProgrammingLanguage api.ProgrammingLanguage         `yaml:"programmingLanguage,omitempty" mapstructure:"programmingLanguage" json:"programmingLanguage"`
+	Servers             []string                        `yaml:"servers,omitempty" mapstructure:"servers" json:"servers"`
+	AdminURL            string                          `yaml:"adminUrl,omitempty" mapstructure:"adminUrl" json:"adminUrl"`
+	ConnectTimeoutMs    int                             `yaml:"connectTimeoutMs,omitempty" mapstructure:"connectTimeoutMs" json:"connectTimeoutMs"`
+	OperationTimeoutMs  int                             `yaml:"operationTimeoutMs,omitempty" mapstructure:"operationTimeoutMs" json:"operationTimeoutMs"`
+	AdminToken          string                          `yaml:"adminToken,omitempty" mapstructure:"adminToken" json:"adminToken"`
+	Token               string                          `yaml:"token,omitempty" mapstructure:"token" json:"token"`
+	TLSCAFile           string                          `yaml:"tlsCaFile,omitempty" mapstructure:"tlsCaFile" json:"tlsCaFile"`
+	TLSCertFile         string                          `yaml:"tlsCertFile,omitempty" mapstructure:"tlsCertFile" json:"tlsCertFile"`
+	TLSKeyFile          string                          `yaml:"tlsKeyFile,omitempty" mapstructure:"tlsKeyFile" json:"tlsKeyFile"`
+	PropertyHolder      `yaml:"-" mapstructure:"-" json:"-"`
 }
 
 func (c *PulsarDataConnectorConfig) GetID() int      { return c.ID }
@@ -35,7 +35,6 @@ func (c *PulsarDataConnectorConfig) GetType() api.DataConnectorType {
 func (c *PulsarDataConnectorConfig) GetImplementation() api.DataConnectorImplementation {
 	return c.Implementation
 }
-func (c *PulsarDataConnectorConfig) GetProperty(name string) interface{} { return c.Properties[name] }
 func (c *PulsarDataConnectorConfig) ConnectTimeout() time.Duration {
 	if c.ConnectTimeoutMs == 0 {
 		return 2 * time.Second
@@ -107,7 +106,7 @@ func (c *PulsarDataConnectorConfig) Validate() error {
 		return errors.New("select Pulsar token or TLS identity authentication")
 	}
 	for _, k := range []string{"username", "password", "credentialsFile", "tlsServerName", "tlsEnabled"} {
-		if _, ok := c.Properties[k]; ok {
+		if c.Properties().Has(k) {
 			return errors.New("unsupported Pulsar authentication or TLS option: " + k)
 		}
 	}
@@ -118,35 +117,34 @@ func (c *PulsarDataConnectorConfig) Validate() error {
 }
 
 type PulsarEndpointConfig struct {
-	ID                           int                                     `yaml:"id,omitempty" mapstructure:"id"`
-	Name                         string                                  `yaml:"name,omitempty" mapstructure:"name"`
-	IdDataConnector              int                                     `yaml:"idDataConnector,omitempty" mapstructure:"idDataConnector"`
-	Enabled                      bool                                    `yaml:"enabled,omitempty" mapstructure:"enabled"`
-	TracingEnabled               bool                                    `yaml:"tracingEnabled,omitempty" mapstructure:"tracingEnabled"`
-	Topic                        string                                  `yaml:"topic,omitempty" mapstructure:"topic"`
-	CreateTopic                  bool                                    `yaml:"createTopic,omitempty" mapstructure:"createTopic"`
-	Partitions                   int                                     `yaml:"partitions,omitempty" mapstructure:"partitions"`
-	SubscriptionName             string                                  `yaml:"subscriptionName,omitempty" mapstructure:"subscriptionName"`
-	SubscriptionType             api.EndpointSubscriptionType            `yaml:"subscriptionType,omitempty" mapstructure:"subscriptionType"`
-	CreateSubscription           bool                                    `yaml:"createSubscription,omitempty" mapstructure:"createSubscription"`
-	SubscriptionInitialPosition  api.EndpointSubscriptionInitialPosition `yaml:"subscriptionInitialPosition,omitempty" mapstructure:"subscriptionInitialPosition"`
-	ReceiverQueueSize            int                                     `yaml:"receiverQueueSize,omitempty" mapstructure:"receiverQueueSize"`
-	NegativeAckRedeliveryDelayMs int                                     `yaml:"negativeAckRedeliveryDelayMs,omitempty" mapstructure:"negativeAckRedeliveryDelayMs"`
-	PublisherMaxInFlight         int                                     `yaml:"publisherMaxInFlight,omitempty" mapstructure:"publisherMaxInFlight"`
-	FunctionName                 string                                  `yaml:"functionName,omitempty" mapstructure:"functionName"`
-	FunctionPackage              string                                  `yaml:"functionPackage,omitempty" mapstructure:"functionPackage"`
-	FunctionModule               string                                  `yaml:"functionModule,omitempty" mapstructure:"functionModule"`
-	FunctionDescription          string                                  `yaml:"functionDescription,omitempty" mapstructure:"functionDescription"`
-	FunctionInitializerGroup     string                                  `yaml:"functionInitializerGroup,omitempty" mapstructure:"functionInitializerGroup"`
-	PublicFunction               bool                                    `yaml:"publicFunction,omitempty" mapstructure:"publicFunction"`
-	Properties                   map[string]interface{}                  `yaml:",inline" mapstructure:",remain"`
+	ID                           int                                     `yaml:"id,omitempty" mapstructure:"id" json:"id"`
+	Name                         string                                  `yaml:"name,omitempty" mapstructure:"name" json:"name"`
+	IdDataConnector              int                                     `yaml:"idDataConnector,omitempty" mapstructure:"idDataConnector" json:"idDataConnector"`
+	Enabled                      bool                                    `yaml:"enabled,omitempty" mapstructure:"enabled" json:"enabled"`
+	TracingEnabled               bool                                    `yaml:"tracingEnabled,omitempty" mapstructure:"tracingEnabled" json:"tracingEnabled"`
+	Topic                        string                                  `yaml:"topic,omitempty" mapstructure:"topic" json:"topic"`
+	CreateTopic                  bool                                    `yaml:"createTopic,omitempty" mapstructure:"createTopic" json:"createTopic"`
+	Partitions                   int                                     `yaml:"partitions,omitempty" mapstructure:"partitions" json:"partitions"`
+	SubscriptionName             string                                  `yaml:"subscriptionName,omitempty" mapstructure:"subscriptionName" json:"subscriptionName"`
+	SubscriptionType             api.EndpointSubscriptionType            `yaml:"subscriptionType,omitempty" mapstructure:"subscriptionType" json:"subscriptionType"`
+	CreateSubscription           bool                                    `yaml:"createSubscription,omitempty" mapstructure:"createSubscription" json:"createSubscription"`
+	SubscriptionInitialPosition  api.EndpointSubscriptionInitialPosition `yaml:"subscriptionInitialPosition,omitempty" mapstructure:"subscriptionInitialPosition" json:"subscriptionInitialPosition"`
+	ReceiverQueueSize            int                                     `yaml:"receiverQueueSize,omitempty" mapstructure:"receiverQueueSize" json:"receiverQueueSize"`
+	NegativeAckRedeliveryDelayMs int                                     `yaml:"negativeAckRedeliveryDelayMs,omitempty" mapstructure:"negativeAckRedeliveryDelayMs" json:"negativeAckRedeliveryDelayMs"`
+	PublisherMaxInFlight         int                                     `yaml:"publisherMaxInFlight,omitempty" mapstructure:"publisherMaxInFlight" json:"publisherMaxInFlight"`
+	FunctionName                 string                                  `yaml:"functionName,omitempty" mapstructure:"functionName" json:"functionName"`
+	FunctionPackage              string                                  `yaml:"functionPackage,omitempty" mapstructure:"functionPackage" json:"functionPackage"`
+	FunctionModule               string                                  `yaml:"functionModule,omitempty" mapstructure:"functionModule" json:"functionModule"`
+	FunctionDescription          string                                  `yaml:"functionDescription,omitempty" mapstructure:"functionDescription" json:"functionDescription"`
+	FunctionInitializerGroup     string                                  `yaml:"functionInitializerGroup,omitempty" mapstructure:"functionInitializerGroup" json:"functionInitializerGroup"`
+	PublicFunction               bool                                    `yaml:"publicFunction,omitempty" mapstructure:"publicFunction" json:"publicFunction"`
+	PropertyHolder               `yaml:"-" mapstructure:"-" json:"-"`
 }
 
-func (e *PulsarEndpointConfig) GetID() int                          { return e.ID }
-func (e *PulsarEndpointConfig) GetName() string                     { return e.Name }
-func (e *PulsarEndpointConfig) GetIdDataConnector() int             { return e.IdDataConnector }
-func (e *PulsarEndpointConfig) GetTracingEnabled() bool             { return e.TracingEnabled }
-func (e *PulsarEndpointConfig) GetProperty(name string) interface{} { return e.Properties[name] }
+func (e *PulsarEndpointConfig) GetID() int              { return e.ID }
+func (e *PulsarEndpointConfig) GetName() string         { return e.Name }
+func (e *PulsarEndpointConfig) GetIdDataConnector() int { return e.IdDataConnector }
+func (e *PulsarEndpointConfig) GetTracingEnabled() bool { return e.TracingEnabled }
 func (e *PulsarEndpointConfig) MaxInFlight() int {
 	if e.PublisherMaxInFlight == 0 {
 		return 256

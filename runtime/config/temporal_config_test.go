@@ -22,7 +22,7 @@ func (*temporalTestConfig) GetPools() []*PoolConfig                    { return 
 func (c *temporalTestConfig) GetLinks() []*LinkConfig                  { return c.links }
 func (*temporalTestConfig) GetModules() []*ModuleConfig                { return nil }
 func (*temporalTestConfig) GetTypes() []*TypeConfig                    { return nil }
-func (*temporalTestConfig) GetProperty(string) interface{}             { return nil }
+func (*temporalTestConfig) Properties() Properties                     { return Properties{} }
 func (*temporalTestConfig) ApplyEnvironment() error                    { return nil }
 
 func TestTemporalConfigRoundTrip(t *testing.T) {

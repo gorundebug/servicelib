@@ -75,7 +75,10 @@ func TestRabbitMQProjectionAndOptIn(t *testing.T) {
 	var c RabbitMQDataConnectorConfig
 	require.NoError(t, yaml.Unmarshal([]byte("id: 9\nservers: [amqp://localhost]\nvirtualHost: tenant\nimplementation: rabbitmq-amqp-go-client\nextra: retained\n"), &c))
 	require.NoError(t, c.Validate())
-	require.Equal(t, "retained", c.GetProperty("extra"))
+	value, present, err := c.Properties().String("extra")
+	require.NoError(t, err)
+	require.True(t, present)
+	require.Equal(t, "retained", value)
 	a := DataConnectorConfigToAPI(&c)
 	require.Equal(t, api.DataConnectorTypeRabbitMQ, a.Type)
 	require.Equal(t, "tenant", *a.VirtualHost)
@@ -96,7 +99,8 @@ func TestRabbitMQProjectionAndOptIn(t *testing.T) {
 
 func TestRabbitMQRejectsForeignAuthenticationProperties(t *testing.T) {
 	for _, key := range []string{"token", "credentialsFile"} {
-		c := &RabbitMQDataConnectorConfig{Servers: []string{"amqp://localhost"}, Properties: map[string]interface{}{key: "secret"}}
+		c := &RabbitMQDataConnectorConfig{Servers: []string{"amqp://localhost"}}
+		c.setPropertyValues(map[string]any{key: "secret"})
 		err := c.Validate()
 		require.Error(t, err)
 		require.NotContains(t, err.Error(), "secret")

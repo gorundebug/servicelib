@@ -24,7 +24,7 @@ func (endpointTracingConfig) GetPools() []*config.PoolConfig     { return nil }
 func (endpointTracingConfig) GetLinks() []*config.LinkConfig     { return nil }
 func (endpointTracingConfig) GetModules() []*config.ModuleConfig { return nil }
 func (endpointTracingConfig) GetTypes() []*config.TypeConfig     { return nil }
-func (endpointTracingConfig) GetProperty(string) interface{}     { return nil }
+func (endpointTracingConfig) Properties() config.Properties      { return config.Properties{} }
 func (endpointTracingConfig) ApplyEnvironment() error            { return nil }
 
 type reloadableEndpointTracingEnvironment struct {

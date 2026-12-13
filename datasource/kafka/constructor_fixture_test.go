@@ -25,7 +25,7 @@ func (constructorConfig) GetPools() []*config.PoolConfig     { return nil }
 func (constructorConfig) GetLinks() []*config.LinkConfig     { return nil }
 func (constructorConfig) GetModules() []*config.ModuleConfig { return nil }
 func (constructorConfig) GetTypes() []*config.TypeConfig     { return nil }
-func (constructorConfig) GetProperty(string) interface{}     { return nil }
+func (constructorConfig) Properties() config.Properties      { return config.Properties{} }
 func (constructorConfig) ApplyEnvironment() error            { return nil }
 
 type constructorEnvironment struct {

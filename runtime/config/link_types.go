@@ -18,7 +18,7 @@ type CallSemanticsConfig interface {
 }
 
 type FunctionCallSemanticsConfig struct {
-	Async bool `yaml:"async" mapstructure:"async"`
+	Async bool `yaml:"async" mapstructure:"async" json:"async"`
 }
 
 func (f *FunctionCallSemanticsConfig) GetType() api.CallSemantics {
@@ -26,7 +26,7 @@ func (f *FunctionCallSemanticsConfig) GetType() api.CallSemantics {
 }
 
 type TaskPoolCallSemanticsConfig struct {
-	PoolName string `yaml:"poolName" mapstructure:"poolName"`
+	PoolName string `yaml:"poolName" mapstructure:"poolName" json:"poolName"`
 }
 
 func (*TaskPoolCallSemanticsConfig) GetType() api.CallSemantics {
@@ -34,8 +34,8 @@ func (*TaskPoolCallSemanticsConfig) GetType() api.CallSemantics {
 }
 
 type PriorityTaskPoolCallSemanticsConfig struct {
-	PoolName string `yaml:"poolName" mapstructure:"poolName"`
-	Priority int    `yaml:"priority" mapstructure:"priority"`
+	PoolName string `yaml:"poolName" mapstructure:"poolName" json:"poolName"`
+	Priority int    `yaml:"priority" mapstructure:"priority" json:"priority"`
 }
 
 func (*PriorityTaskPoolCallSemanticsConfig) GetType() api.CallSemantics {
@@ -50,10 +50,10 @@ func (*ParallelCallSemanticsConfig) GetType() api.CallSemantics {
 }
 
 type CallSemanticsGroup struct {
-	FunctionCall     *FunctionCallSemanticsConfig         `yaml:"function,omitempty" mapstructure:"functionCall"`
-	TaskPool         *TaskPoolCallSemanticsConfig         `yaml:"taskPool,omitempty" mapstructure:"taskPool"`
-	PriorityTaskPool *PriorityTaskPoolCallSemanticsConfig `yaml:"priorityTaskPool,omitempty" mapstructure:"priorityTaskPool"`
-	ParallelCall     *ParallelCallSemanticsConfig         `yaml:"parallelCall,omitempty" mapstructure:"parallelCall"`
+	FunctionCall     *FunctionCallSemanticsConfig         `yaml:"function,omitempty" mapstructure:"functionCall" json:"function"`
+	TaskPool         *TaskPoolCallSemanticsConfig         `yaml:"taskPool,omitempty" mapstructure:"taskPool" json:"taskPool"`
+	PriorityTaskPool *PriorityTaskPoolCallSemanticsConfig `yaml:"priorityTaskPool,omitempty" mapstructure:"priorityTaskPool" json:"priorityTaskPool"`
+	ParallelCall     *ParallelCallSemanticsConfig         `yaml:"parallelCall,omitempty" mapstructure:"parallelCall" json:"parallelCall"`
 }
 
 func (g *CallSemanticsGroup) Get() CallSemanticsConfig {
@@ -92,10 +92,10 @@ func (g *CallSemanticsGroup) Validate() error {
 
 // LinkConfig - конфигурация для link
 type LinkConfig struct {
-	From          int                    `yaml:"from" mapstructure:"from"`
-	To            int                    `yaml:"to" mapstructure:"to"`
-	CallSemantics *CallSemanticsGroup    `yaml:"callSemantics,omitempty" mapstructure:"callSemantics"`
-	Properties    map[string]interface{} `yaml:",inline" mapstructure:",remain"`
+	From           int                 `yaml:"from" mapstructure:"from" json:"from"`
+	To             int                 `yaml:"to" mapstructure:"to" json:"to"`
+	CallSemantics  *CallSemanticsGroup `yaml:"callSemantics,omitempty" mapstructure:"callSemantics" json:"callSemantics"`
+	PropertyHolder `yaml:"-" mapstructure:"-" json:"-"`
 }
 
 func (l *LinkConfig) GetCallSemantics() CallSemanticsConfig {
@@ -104,8 +104,6 @@ func (l *LinkConfig) GetCallSemantics() CallSemanticsConfig {
 	}
 	return l.CallSemantics.Get()
 }
-
-func (l *LinkConfig) GetProperty(name string) interface{} { return l.Properties[name] }
 
 func (l *LinkConfig) Validate() error {
 	if l.CallSemantics == nil {

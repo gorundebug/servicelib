@@ -13,22 +13,22 @@ import (
 
 // RedisStreamsDataConnectorConfig configures the official go-redis client.
 type RedisStreamsDataConnectorConfig struct {
-	ID                  int                             `yaml:"id,omitempty" mapstructure:"id"`
-	Name                string                          `yaml:"name,omitempty" mapstructure:"name"`
-	Implementation      api.DataConnectorImplementation `yaml:"implementation,omitempty" mapstructure:"implementation"`
-	ProgrammingLanguage api.ProgrammingLanguage         `yaml:"programmingLanguage,omitempty" mapstructure:"programmingLanguage"`
-	RedisDatabase       int                             `yaml:"redisDatabase,omitempty" mapstructure:"redisDatabase"`
-	Servers             []string                        `yaml:"servers,omitempty" mapstructure:"servers"`
-	ConnectTimeoutMs    int                             `yaml:"connectTimeoutMs,omitempty" mapstructure:"connectTimeoutMs"`
-	OperationTimeoutMs  int                             `yaml:"operationTimeoutMs,omitempty" mapstructure:"operationTimeoutMs"`
-	Username            string                          `yaml:"username,omitempty" mapstructure:"username"`
-	Password            string                          `yaml:"password,omitempty" mapstructure:"password"`
-	TLSEnabled          bool                            `yaml:"tlsEnabled,omitempty" mapstructure:"tlsEnabled"`
-	TLSServerName       string                          `yaml:"tlsServerName,omitempty" mapstructure:"tlsServerName"`
-	TLSCAFile           string                          `yaml:"tlsCaFile,omitempty" mapstructure:"tlsCaFile"`
-	TLSCertFile         string                          `yaml:"tlsCertFile,omitempty" mapstructure:"tlsCertFile"`
-	TLSKeyFile          string                          `yaml:"tlsKeyFile,omitempty" mapstructure:"tlsKeyFile"`
-	Properties          map[string]interface{}          `yaml:",inline" mapstructure:",remain"`
+	ID                  int                             `yaml:"id,omitempty" mapstructure:"id" json:"id"`
+	Name                string                          `yaml:"name,omitempty" mapstructure:"name" json:"name"`
+	Implementation      api.DataConnectorImplementation `yaml:"implementation,omitempty" mapstructure:"implementation" json:"implementation"`
+	ProgrammingLanguage api.ProgrammingLanguage         `yaml:"programmingLanguage,omitempty" mapstructure:"programmingLanguage" json:"programmingLanguage"`
+	RedisDatabase       int                             `yaml:"redisDatabase,omitempty" mapstructure:"redisDatabase" json:"redisDatabase"`
+	Servers             []string                        `yaml:"servers,omitempty" mapstructure:"servers" json:"servers"`
+	ConnectTimeoutMs    int                             `yaml:"connectTimeoutMs,omitempty" mapstructure:"connectTimeoutMs" json:"connectTimeoutMs"`
+	OperationTimeoutMs  int                             `yaml:"operationTimeoutMs,omitempty" mapstructure:"operationTimeoutMs" json:"operationTimeoutMs"`
+	Username            string                          `yaml:"username,omitempty" mapstructure:"username" json:"username"`
+	Password            string                          `yaml:"password,omitempty" mapstructure:"password" json:"password"`
+	TLSEnabled          bool                            `yaml:"tlsEnabled,omitempty" mapstructure:"tlsEnabled" json:"tlsEnabled"`
+	TLSServerName       string                          `yaml:"tlsServerName,omitempty" mapstructure:"tlsServerName" json:"tlsServerName"`
+	TLSCAFile           string                          `yaml:"tlsCaFile,omitempty" mapstructure:"tlsCaFile" json:"tlsCaFile"`
+	TLSCertFile         string                          `yaml:"tlsCertFile,omitempty" mapstructure:"tlsCertFile" json:"tlsCertFile"`
+	TLSKeyFile          string                          `yaml:"tlsKeyFile,omitempty" mapstructure:"tlsKeyFile" json:"tlsKeyFile"`
+	PropertyHolder      `yaml:"-" mapstructure:"-" json:"-"`
 }
 
 func (c *RedisStreamsDataConnectorConfig) GetID() int      { return c.ID }
@@ -38,9 +38,6 @@ func (c *RedisStreamsDataConnectorConfig) GetType() api.DataConnectorType {
 }
 func (c *RedisStreamsDataConnectorConfig) GetImplementation() api.DataConnectorImplementation {
 	return c.Implementation
-}
-func (c *RedisStreamsDataConnectorConfig) GetProperty(name string) interface{} {
-	return c.Properties[name]
 }
 
 // Timeouts are validated once before connecting, not per message.
@@ -65,7 +62,7 @@ func (c *RedisStreamsDataConnectorConfig) Validate() error {
 		return errors.New("RedisStreams Go requires the official go-redis implementation")
 	}
 	for _, unsupported := range []string{"token", "credentialsFile"} {
-		if _, present := c.Properties[unsupported]; present {
+		if c.Properties().Has(unsupported) {
 			return errors.New("RedisStreams does not support token or credentialsFile authentication")
 		}
 	}
@@ -110,36 +107,35 @@ func (c *RedisStreamsDataConnectorConfig) Validate() error {
 }
 
 type RedisStreamsEndpointConfig struct {
-	ID                       int                    `yaml:"id,omitempty" mapstructure:"id"`
-	Name                     string                 `yaml:"name,omitempty" mapstructure:"name"`
-	IdDataConnector          int                    `yaml:"idDataConnector,omitempty" mapstructure:"idDataConnector"`
-	Enabled                  bool                   `yaml:"enabled,omitempty" mapstructure:"enabled"`
-	TracingEnabled           bool                   `yaml:"tracingEnabled,omitempty" mapstructure:"tracingEnabled"`
-	StreamKey                string                 `yaml:"streamKey,omitempty" mapstructure:"streamKey"`
-	ConsumerGroup            string                 `yaml:"consumerGroup,omitempty" mapstructure:"consumerGroup"`
-	ConsumerName             string                 `yaml:"consumerName,omitempty" mapstructure:"consumerName"`
-	CreateConsumerGroup      bool                   `yaml:"createConsumerGroup,omitempty" mapstructure:"createConsumerGroup"`
-	GroupStartId             string                 `yaml:"groupStartId,omitempty" mapstructure:"groupStartId"`
-	ReadCount                int                    `yaml:"readCount,omitempty" mapstructure:"readCount"`
-	ReadBlockMs              int                    `yaml:"readBlockMs,omitempty" mapstructure:"readBlockMs"`
-	ClaimIdleMs              int                    `yaml:"claimIdleMs,omitempty" mapstructure:"claimIdleMs"`
-	ClaimIntervalMs          int                    `yaml:"claimIntervalMs,omitempty" mapstructure:"claimIntervalMs"`
-	CreateStream             bool                   `yaml:"createStream,omitempty" mapstructure:"createStream"`
-	PublisherMaxInFlight     int                    `yaml:"publisherMaxInFlight,omitempty" mapstructure:"publisherMaxInFlight"`
-	FunctionName             string                 `yaml:"functionName,omitempty" mapstructure:"functionName"`
-	FunctionPackage          string                 `yaml:"functionPackage,omitempty" mapstructure:"functionPackage"`
-	FunctionModule           string                 `yaml:"functionModule,omitempty" mapstructure:"functionModule"`
-	FunctionDescription      string                 `yaml:"functionDescription,omitempty" mapstructure:"functionDescription"`
-	FunctionInitializerGroup string                 `yaml:"functionInitializerGroup,omitempty" mapstructure:"functionInitializerGroup"`
-	PublicFunction           bool                   `yaml:"publicFunction,omitempty" mapstructure:"publicFunction"`
-	Properties               map[string]interface{} `yaml:",inline" mapstructure:",remain"`
+	ID                       int    `yaml:"id,omitempty" mapstructure:"id" json:"id"`
+	Name                     string `yaml:"name,omitempty" mapstructure:"name" json:"name"`
+	IdDataConnector          int    `yaml:"idDataConnector,omitempty" mapstructure:"idDataConnector" json:"idDataConnector"`
+	Enabled                  bool   `yaml:"enabled,omitempty" mapstructure:"enabled" json:"enabled"`
+	TracingEnabled           bool   `yaml:"tracingEnabled,omitempty" mapstructure:"tracingEnabled" json:"tracingEnabled"`
+	StreamKey                string `yaml:"streamKey,omitempty" mapstructure:"streamKey" json:"streamKey"`
+	ConsumerGroup            string `yaml:"consumerGroup,omitempty" mapstructure:"consumerGroup" json:"consumerGroup"`
+	ConsumerName             string `yaml:"consumerName,omitempty" mapstructure:"consumerName" json:"consumerName"`
+	CreateConsumerGroup      bool   `yaml:"createConsumerGroup,omitempty" mapstructure:"createConsumerGroup" json:"createConsumerGroup"`
+	GroupStartId             string `yaml:"groupStartId,omitempty" mapstructure:"groupStartId" json:"groupStartId"`
+	ReadCount                int    `yaml:"readCount,omitempty" mapstructure:"readCount" json:"readCount"`
+	ReadBlockMs              int    `yaml:"readBlockMs,omitempty" mapstructure:"readBlockMs" json:"readBlockMs"`
+	ClaimIdleMs              int    `yaml:"claimIdleMs,omitempty" mapstructure:"claimIdleMs" json:"claimIdleMs"`
+	ClaimIntervalMs          int    `yaml:"claimIntervalMs,omitempty" mapstructure:"claimIntervalMs" json:"claimIntervalMs"`
+	CreateStream             bool   `yaml:"createStream,omitempty" mapstructure:"createStream" json:"createStream"`
+	PublisherMaxInFlight     int    `yaml:"publisherMaxInFlight,omitempty" mapstructure:"publisherMaxInFlight" json:"publisherMaxInFlight"`
+	FunctionName             string `yaml:"functionName,omitempty" mapstructure:"functionName" json:"functionName"`
+	FunctionPackage          string `yaml:"functionPackage,omitempty" mapstructure:"functionPackage" json:"functionPackage"`
+	FunctionModule           string `yaml:"functionModule,omitempty" mapstructure:"functionModule" json:"functionModule"`
+	FunctionDescription      string `yaml:"functionDescription,omitempty" mapstructure:"functionDescription" json:"functionDescription"`
+	FunctionInitializerGroup string `yaml:"functionInitializerGroup,omitempty" mapstructure:"functionInitializerGroup" json:"functionInitializerGroup"`
+	PublicFunction           bool   `yaml:"publicFunction,omitempty" mapstructure:"publicFunction" json:"publicFunction"`
+	PropertyHolder           `yaml:"-" mapstructure:"-" json:"-"`
 }
 
-func (e *RedisStreamsEndpointConfig) GetID() int                          { return e.ID }
-func (e *RedisStreamsEndpointConfig) GetName() string                     { return e.Name }
-func (e *RedisStreamsEndpointConfig) GetIdDataConnector() int             { return e.IdDataConnector }
-func (e *RedisStreamsEndpointConfig) GetTracingEnabled() bool             { return e.TracingEnabled }
-func (e *RedisStreamsEndpointConfig) GetProperty(name string) interface{} { return e.Properties[name] }
+func (e *RedisStreamsEndpointConfig) GetID() int              { return e.ID }
+func (e *RedisStreamsEndpointConfig) GetName() string         { return e.Name }
+func (e *RedisStreamsEndpointConfig) GetIdDataConnector() int { return e.IdDataConnector }
+func (e *RedisStreamsEndpointConfig) GetTracingEnabled() bool { return e.TracingEnabled }
 
 // Zero values select documented defaults; explicit YAML bounds are also validated by the model.
 func (e *RedisStreamsEndpointConfig) MaxInFlight() int {

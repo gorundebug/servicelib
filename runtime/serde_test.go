@@ -41,11 +41,7 @@ type MockServiceConfig struct {
 	Links struct {
 	} `yaml:"links"`
 
-	Properties map[string]interface{} `yaml:",inline"`
-}
-
-func (c *MockServiceConfig) GetProperty(name string) interface{} {
-	return c.Properties[name]
+	config.PropertyHolder `yaml:"-" mapstructure:"-"`
 }
 
 func (c *MockServiceConfig) GetServices() []*config.ServiceConfig {
@@ -120,7 +116,6 @@ func mockService(environment string) *MockService {
 		Endpoints:      struct{}{},
 		Pools:          struct{}{},
 		Links:          struct{}{},
-		Properties:     make(map[string]interface{}),
 	}
 	service := MockService{}
 	if runtimeCfg, err := config.NewRuntimeConfig(&cfg); err != nil {

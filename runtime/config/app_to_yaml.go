@@ -8,6 +8,7 @@
 package config
 
 import (
+	"encoding/json"
 	"fmt"
 	"sort"
 	"strings"
@@ -33,11 +34,11 @@ func parseSpecEnums(data []byte) map[string]map[string]int {
 	var spec struct {
 		Components struct {
 			Schemas map[string]struct {
-				Type          string   `yaml:"type"`
-				Enum          []any    `yaml:"enum"`
-				XEnumVarnames []string `yaml:"x-enum-varnames"`
-			} `yaml:"schemas"`
-		} `yaml:"components"`
+				Type          string   `yaml:"type" json:"type"`
+				Enum          []any    `yaml:"enum" json:"enum"`
+				XEnumVarnames []string `yaml:"x-enum-varnames" json:"x-enum-varnames"`
+			} `yaml:"schemas" json:"schemas"`
+		} `yaml:"components" json:"components"`
 	}
 	if err := yaml.Unmarshal(data, &spec); err != nil {
 		panic("serviceapi.yaml parse error: " + err.Error())
@@ -129,6 +130,20 @@ func ToCamelCaseFirstLower(text string) string {
 
 // AppToYaml serialises a *api.StreamApp back to the hierarchical YAML format
 // understood by the designer (same format as the frontend-produced config files).
+// deploymentYAML preserves the API JSON field names, explicit zero values and
+// scalar unions without maintaining a second Kubernetes schema in this exporter.
+func deploymentYAML(policy *api.DeploymentSettings) (*yaml.Node, error) {
+	data, err := json.Marshal(policy)
+	if err != nil {
+		return nil, err
+	}
+	var node yaml.Node
+	if err := yaml.Unmarshal(data, &node); err != nil {
+		return nil, err
+	}
+	return node.Content[0], nil
+}
+
 func AppToYaml(app *api.StreamApp) ([]byte, error) {
 	rev := appEnums
 
@@ -188,6 +203,13 @@ func AppToYaml(app *api.StreamApp) ([]byte, error) {
 	}
 	if app.Settings.RepoPath != nil && *app.Settings.RepoPath != "" {
 		settingsNode["repoPath"] = *app.Settings.RepoPath
+	}
+	if app.Settings.Deployment != nil {
+		node, err := deploymentYAML(app.Settings.Deployment)
+		if err != nil {
+			return nil, fmt.Errorf("project deployment: %w", err)
+		}
+		settingsNode["deployment"] = node
 	}
 	doc["settings"] = settingsNode
 
@@ -300,6 +322,15 @@ func AppToYaml(app *api.StreamApp) ([]byte, error) {
 					bindings[target] = implementation
 				}
 				dcObj["implementations"] = bindings
+			}
+			if dc.ConnectionString != nil {
+				dcObj["connectionString"] = *dc.ConnectionString
+			}
+			if dc.Region != nil {
+				dcObj["region"] = *dc.Region
+			}
+			if dc.ForcePathStyle != nil {
+				dcObj["forcePathStyle"] = *dc.ForcePathStyle
 			}
 			if dc.Servers != nil {
 				dcObj["servers"] = *dc.Servers
@@ -499,6 +530,18 @@ func AppToYaml(app *api.StreamApp) ([]byte, error) {
 					if ep.PublisherMaxInFlight != nil {
 						epObj["publisherMaxInFlight"] = *ep.PublisherMaxInFlight
 					}
+					if ep.QueryOperation != nil {
+						epObj["queryOperation"] = *ep.QueryOperation
+					}
+					if ep.SqlFile != nil {
+						epObj["sqlFile"] = *ep.SqlFile
+					}
+					if ep.FetchSize != nil {
+						epObj["fetchSize"] = *ep.FetchSize
+					}
+					if ep.Bucket != nil {
+						epObj["bucket"] = *ep.Bucket
+					}
 					if ep.Path != nil {
 						epObj["path"] = *ep.Path
 					}
@@ -635,6 +678,13 @@ func AppToYaml(app *api.StreamApp) ([]byte, error) {
 				"readinessHandler":       svc.ReadinessHandler,
 				"livenessHandler":        svc.LivenessHandler,
 				"kubernetesWorkloadType": svc.KubernetesWorkloadType,
+			}
+			if svc.Deployment != nil {
+				node, err := deploymentYAML(svc.Deployment)
+				if err != nil {
+					return nil, fmt.Errorf("service %s deployment: %w", svc.Name, err)
+				}
+				svcObj["deployment"] = node
 			}
 			appearanceObj := map[string]interface{}{"color": svc.Color}
 			if svc.GolangVersion != nil {

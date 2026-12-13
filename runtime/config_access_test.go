@@ -41,8 +41,8 @@ func (c *accessConfig) GetStreams() []config.StreamConfig { return []config.Stre
 func TestInternalStreamAndPublicListenerObserveReload(t *testing.T) {
 	app := &ServiceApp{log: log.NoopLogger{}}
 	app.environment = app
-	initial := &config.MapStreamConfig{ID: 7, Name: "map", Properties: map[string]interface{}{"limit": 1}}
-	next := &config.MapStreamConfig{ID: 7, Name: "map", Properties: map[string]interface{}{"limit": 2}}
+	initial := &config.MapStreamConfig{ID: 7, Name: "map"}
+	next := &config.MapStreamConfig{ID: 7, Name: "map"}
 	build := func(sc *config.MapStreamConfig) *config.RuntimeConfig {
 		rc, err := config.NewRuntimeConfig(&accessConfig{stream: sc})
 		if err != nil {
@@ -54,12 +54,12 @@ func TestInternalStreamAndPublicListenerObserveReload(t *testing.T) {
 	stream := &ServiceStream[int]{id: 7, environment: app}
 	var public environment.ServiceEnvironment = app
 	calls := 0
-	public.RegisterConfigListener(func(snapshot *config.RuntimeConfig) {
+	public.RegisterConfigListener(environment.ConfigListenerFuncs{Verify: func(*config.RuntimeConfig) error { return nil }, Apply: func(snapshot *config.RuntimeConfig) {
 		calls++
 		if snapshot.GetStreamConfigByID(7) != next || stream.GetConfig() != next {
 			t.Fatal("listener and runtime must see the same accepted snapshot")
 		}
-	})
+	}})
 	if stream.GetConfig() != initial || calls != 0 {
 		t.Fatal("initial state changed")
 	}

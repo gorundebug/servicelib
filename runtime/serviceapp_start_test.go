@@ -23,7 +23,7 @@ func (startOrderConfig) GetPools() []*config.PoolConfig                  { retur
 func (startOrderConfig) GetLinks() []*config.LinkConfig                  { return nil }
 func (startOrderConfig) GetModules() []*config.ModuleConfig              { return nil }
 func (startOrderConfig) GetTypes() []*config.TypeConfig                  { return nil }
-func (startOrderConfig) GetProperty(string) interface{}                  { return nil }
+func (startOrderConfig) Properties() config.Properties                   { return config.Properties{} }
 func (startOrderConfig) ApplyEnvironment() error                         { return nil }
 
 type recordingLifecycle struct {

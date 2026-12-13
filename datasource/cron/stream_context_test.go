@@ -53,11 +53,10 @@ func newTestScheduleBase(t *testing.T) *runtime.DataSourceEndpointConsumer[strin
 	t.Helper()
 	cfg := &scheduleContextConfig{
 		input: config.InputStreamConfig{
-			ID:         1,
-			Name:       "Scheduled Work",
-			Pipeline:   "schedule-context-test",
-			IdService:  1,
-			Properties: map[string]interface{}{"requestBudgetMs": 1000},
+			ID:        1,
+			Name:      "Scheduled Work",
+			Pipeline:  "schedule-context-test",
+			IdService: 1,
 		},
 	}
 	rc, err := config.NewRuntimeConfig(cfg)

@@ -36,8 +36,7 @@ func (s *testStream) ConsumeResult(ctx context.Context, v string) {
 func (*testStream) GetName() string { return "query-context-test" }
 func (*testStream) GetConfig() config.StreamConfig {
 	return &config.QueryStreamConfig{
-		Name:       "query-context-test",
-		Properties: map[string]interface{}{"requestBudgetMs": 1000},
+		Name: "query-context-test",
 	}
 }
 func (s *testStream) GetErrorStream() runtime.TypedConsumedStream[error] { return &s.failures }

@@ -26,7 +26,7 @@ func (enabledTestConfig) GetPools() []*config.PoolConfig     { return nil }
 func (enabledTestConfig) GetLinks() []*config.LinkConfig     { return nil }
 func (enabledTestConfig) GetModules() []*config.ModuleConfig { return nil }
 func (enabledTestConfig) GetTypes() []*config.TypeConfig     { return nil }
-func (enabledTestConfig) GetProperty(string) interface{}     { return nil }
+func (enabledTestConfig) Properties() config.Properties      { return config.Properties{} }
 func (enabledTestConfig) ApplyEnvironment() error            { return nil }
 
 type enabledTestEnvironment struct {
