@@ -26,11 +26,11 @@ type DelayPool interface {
 }
 
 type ServiceDependencies interface {
-	MetricsEngine(ctx context.Context, env ServiceEnvironment) (metrics.MetricsEngine, error)
-	TracingEngine(ctx context.Context, env ServiceEnvironment) (tracing.TracingEngine, error)
-	LogsEngine(ctx context.Context, env ServiceEnvironment) (log.LogsEngine, error)
+	MetricsEngine(ctx context.Context, cfg *config.ServiceConfig, env ServiceEnvironment) (metrics.MetricsEngine, error)
+	TracingEngine(ctx context.Context, cfg *config.ServiceConfig, env ServiceEnvironment) (tracing.TracingEngine, error)
+	LogsEngine(ctx context.Context, cfg *config.ServiceConfig, env ServiceEnvironment) (log.LogsEngine, error)
 	// DelayPool returns a custom delay pool, or nil to use the default goroutine-per-task pool.
-	DelayPool(ctx context.Context, env ServiceEnvironment) (DelayPool, error)
+	DelayPool(ctx context.Context, cfg *config.ServiceConfig, env ServiceEnvironment) (DelayPool, error)
 }
 
 type Lifecycle interface {
@@ -42,13 +42,13 @@ type Lifecycle interface {
 // Listeners run synchronously and live for the lifetime of the service.
 type ConfigListener func(*config.RuntimeConfig)
 
+// ServiceEnvironment is the business-facing environment. Makers receive their
+// initial typed configuration directly; listeners observe subsequent reloads.
 type ServiceEnvironment interface {
 	RegisterConfigListener(listener ConfigListener)
-	RuntimeConfig() *config.RuntimeConfig
-	ServiceConfig() *config.ServiceConfig
+	ServiceName() string
 	Metrics() metrics.Metrics
 	Tracing() tracing.Tracing
 	Log() log.Logger
 	ServiceDependencies() ServiceDependencies
-	ServiceContext() interface{}
 }

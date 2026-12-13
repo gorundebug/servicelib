@@ -367,7 +367,7 @@ func MakeNetHTTPEndpointConsumer[HandlerState, ReqT, ResR, T, R, E any](
 	dsCfg, _ := env.RuntimeConfig().GetDataConnectorByID(epCfg.IdDataConnector).(*config.HttpDataConnectorConfig)
 	var tr tracing.Tracer
 	if t := env.Tracing(); t != nil {
-		tr = t.Tracer(env.ServiceConfig().Name)
+		tr = t.Tracer(env.ServiceName())
 	}
 	ec := &netHTTPSinkEndpointTypedConsumer[HandlerState, ReqT, ResR, T, R, E]{
 		endpoint: endpoint,

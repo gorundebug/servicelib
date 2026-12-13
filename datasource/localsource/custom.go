@@ -573,7 +573,7 @@ func MakeCustomEndpointConsumer[HandlerState, T, R, E any](
 	}
 	var tr tracing.Tracer
 	if t := env.Tracing(); t != nil {
-		tr = t.Tracer(env.ServiceConfig().Name)
+		tr = t.Tracer(env.ServiceName())
 	}
 	endpointConsumer := &customEndpointConsumer[HandlerState, T, R, E]{
 		DataSourceEndpointConsumer: runtime.MakeDataSourceEndpointConsumer[T, R, E](endpoint, stream),

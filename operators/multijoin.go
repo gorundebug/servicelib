@@ -93,7 +93,7 @@ func (s *MultiJoinLinkStream[K, T1, T2, R]) Consume(ctx context.Context, value d
 }
 
 type multiJoinStorageConfig struct {
-	stream runtime.Stream
+	stream configuredStream
 }
 
 func (jsc *multiJoinStorageConfig) GetTTL() time.Duration {

@@ -54,3 +54,5 @@ func TestHashMapJoinStorageRegistersMetrics(t *testing.T) {
 	require.ElementsMatch(t, expectedHashMapJoinStorageMetrics, m.RegisteredNames(),
 		"hashmap join storage metrics changed — update expectedHashMapJoinStorageMetrics AND grafana/dashboards/06_storage.jsonnet")
 }
+
+func (e *mockServiceEnv) ServiceName() string { return e.ServiceConfig().Name }

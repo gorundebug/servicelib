@@ -208,3 +208,5 @@ func TestPriorityTaskPool_CancelPromotion(t *testing.T) {
 
 	assert.Equal(t, []string{"low", "high"}, order)
 }
+
+func (e *mockPoolEnv) ServiceName() string { return e.ServiceConfig().Name }

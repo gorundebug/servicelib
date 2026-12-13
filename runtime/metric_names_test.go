@@ -77,7 +77,6 @@ func (e *mockRuntimeEnv) Log() envlog.Logger                   { return nil }
 
 // Satisfy environment.ServiceEnvironment (embedded via RuntimeEnvironment).
 func (e *mockRuntimeEnv) ServiceDependencies() environment.ServiceDependencies { return nil }
-func (e *mockRuntimeEnv) ServiceContext() interface{}                          { return nil }
 
 // Satisfy remaining RuntimeEnvironment methods that the compiler requires but
 // that are never called during metric registration.
@@ -249,3 +248,5 @@ func TestEndpointNoopMetricsSkipTiming(t *testing.T) {
 		}
 	}
 }
+
+func (e *mockRuntimeEnv) ServiceName() string { return e.ServiceConfig().Name }

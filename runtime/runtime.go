@@ -560,7 +560,7 @@ func MakeCaller[T any](source TypedStream[T], consumer TypedStreamConsumer[T]) (
 	var messagesCounter metrics.Int64Counter
 	if !metrics.IsNoop(env.Metrics()) {
 		scope := env.Metrics().Scope("stream", metrics.Labels{
-			"service":   env.ServiceConfig().Name,
+			"service":   env.ServiceName(),
 			"from":      fromName,
 			"to":        toName,
 			"pipeline":  grouping.pipeline,
@@ -917,7 +917,7 @@ func MakeServiceStream[T any](id int, env RuntimeEnvironment) ServiceStream[T] {
 	streamConfig := env.RuntimeConfig().GetStreamConfigByID(id)
 	var tr tracing.Tracer
 	if t := env.Tracing(); t != nil {
-		tr = t.Tracer(env.ServiceConfig().Name)
+		tr = t.Tracer(env.ServiceName())
 	}
 	return ServiceStream[T]{
 		environment:        env,

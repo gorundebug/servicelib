@@ -293,7 +293,7 @@ func makeConsumer[HandlerState, T, R, E any](
 	}
 	ep.AddEndpointConsumer(consumer)
 	if tracer := env.Tracing(); tracer != nil {
-		consumer.tracer = tracer.Tracer(env.ServiceConfig().Name)
+		consumer.tracer = tracer.Tracer(env.ServiceName())
 		if consumer.tracer != nil {
 			consumer.spanAttributes = runtime.MakeEndpointSpanAttributes(stream.Stream(), ep)
 		}

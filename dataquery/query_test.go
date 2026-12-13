@@ -33,6 +33,7 @@ func (s *testStream) ConsumeResult(ctx context.Context, v string) {
 	s.values = append(s.values, v)
 	s.contexts = append(s.contexts, ctx)
 }
+func (*testStream) GetName() string { return "query-context-test" }
 func (*testStream) GetConfig() config.StreamConfig {
 	return &config.QueryStreamConfig{
 		Name:       "query-context-test",
@@ -60,7 +61,7 @@ type contextLifecycleHandler struct {
 
 func (h *contextLifecycleHandler) observe(sc StreamContext[int, string, error], callback string) {
 	h.t.Helper()
-	if sc.Stream.GetConfig().GetProperty("requestBudgetMs") != 1000 || sc.Logger == nil || sc.Log() == nil {
+	if sc.Stream.GetName() != "query-context-test" || sc.Logger == nil || sc.Log() == nil {
 		h.t.Fatalf("%s did not receive configured stream/logger", callback)
 	}
 	h.calls = append(h.calls, callback)

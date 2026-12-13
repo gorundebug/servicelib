@@ -14,7 +14,6 @@ import (
 	"time"
 
 	"github.com/gorundebug/servicelib/runtime/config"
-	"github.com/gorundebug/servicelib/runtime/environment"
 	"github.com/gorundebug/servicelib/runtime/environment/log"
 	"github.com/gorundebug/servicelib/runtime/environment/metrics"
 )
@@ -63,11 +62,11 @@ type TaskPoolImpl struct {
 	startOnce               sync.Once
 	cond                    *sync.Cond
 	count                   int
-	environment             environment.ServiceEnvironment
+	environment             configurationEnvironment
 	fallbackConfig          config.PoolConfig
 }
 
-func makeTaskPool(env environment.ServiceEnvironment, poolConfig *config.PoolConfig) (TaskPool, error) {
+func makeTaskPool(env configurationEnvironment, poolConfig *config.PoolConfig) (TaskPool, error) {
 	pool := &TaskPoolImpl{
 		name:            poolConfig.Name,
 		environment:     env,
@@ -76,7 +75,7 @@ func makeTaskPool(env environment.ServiceEnvironment, poolConfig *config.PoolCon
 		fallbackConfig:  *poolConfig,
 	}
 	scope := env.Metrics().Scope("task_pool", metrics.Labels{
-		"service": env.ServiceConfig().Name,
+		"service": env.ServiceName(),
 		"name":    poolConfig.Name,
 	})
 	var err error

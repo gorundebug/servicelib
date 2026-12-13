@@ -106,7 +106,7 @@ func newOtelLogsEngine(env environment.ServiceEnvironment, processor sdklog.Proc
 		sdklog.WithResource(serviceResource(env)),
 	)
 	logger := &otelLogger{
-		l: provider.Logger(env.ServiceConfig().Name),
+		l: provider.Logger(env.ServiceName()),
 	}
 	return &OtelLogsEngine{logger: logger, provider: provider}
 }

@@ -353,7 +353,7 @@ func MakeGRPCBidiStreamingEndpointConsumer[HandlerState, ReqT, ResR, T, R, E any
 	tracingEngine := env.Tracing()
 	tracingEnabled := tracingEngine != nil
 	if tracingEngine != nil {
-		tr = tracingEngine.Tracer(env.ServiceConfig().Name)
+		tr = tracingEngine.Tracer(env.ServiceName())
 	}
 	ec := &bidiStreamingEndpointConsumer[HandlerState, ReqT, ResR, T, R, E]{
 		grpcTypedEndpointConsumer: grpcTypedEndpointConsumer[T, R, E]{

@@ -169,7 +169,7 @@ type NetworkData struct {
 
 func (app *ServiceApp) makeNode(runtimeStream RuntimeStream) *Node {
 	stream := runtimeStream.Stream()
-	streamConfig := stream.GetConfig()
+	streamConfig := runtimeStream.GetConfig()
 	serviceConfig := app.ServiceConfig()
 	background := serviceConfig.Color
 	serviceName := serviceConfig.Name
@@ -292,7 +292,7 @@ func (app *ServiceApp) makeEdge(from Stream, typeName string, consumer Stream, c
 	if stat, ok := app.consumeStatistics[config.LinkID{From: from.GetID(), To: consumer.GetID()}]; ok {
 		label += fmt.Sprintf("\ncalls: %d", stat.Count())
 	}
-	cfg := consumer.GetConfig()
+	cfg := app.RuntimeConfig().GetStreamConfigByID(consumer.GetID())
 	if cfg.GetType() == api.TransformationTypeJoin ||
 		cfg.GetType() == api.TransformationTypeMultiJoin {
 		if cfg.GetIdSource() == from.GetID() {
@@ -355,7 +355,7 @@ func (app *ServiceApp) makeEdges(runtimeStream RuntimeStream) []*Edge {
 
 func (app *ServiceApp) makeErrorNode(producerStream RuntimeStream) *Node {
 	stream := producerStream.Stream()
-	streamConfig := stream.GetConfig()
+	streamConfig := producerStream.GetConfig()
 	serviceConfig := app.ServiceConfig()
 	background := serviceConfig.Color
 	serviceName := serviceConfig.Name

@@ -67,7 +67,7 @@ func (app *ServiceApp) RuntimeToStreamApp() *api.StreamApp {
 
 	streams := make([]api.Stream, 0, len(app.streams))
 	for _, runtimeStream := range app.streams {
-		s := config.StreamConfigToAPI(runtimeStream.Stream().GetConfig())
+		s := config.StreamConfigToAPI(runtimeStream.GetConfig())
 		applyFunctionImpl(runtimeStream.FunctionImplementation(), &s.FunctionName, &s.FunctionPackage, &s.FunctionModule, &s.PublicFunction, mainModulePath, modulesByPath)
 
 		streamName := runtimeStream.Stream().GetName()

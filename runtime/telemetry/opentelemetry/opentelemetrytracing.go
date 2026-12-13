@@ -394,7 +394,7 @@ func newTracingEngine(env environment.ServiceEnvironment, provider *sdktrace.Tra
 }
 
 func serviceResource(env environment.ServiceEnvironment) *resource.Resource {
-	return resource.NewSchemaless(attribute.String("service.name", env.ServiceConfig().Name))
+	return resource.NewSchemaless(attribute.String("service.name", env.ServiceName()))
 }
 
 func buildProvider(exp sdktrace.SpanExporter, env environment.ServiceEnvironment, opts []TracingOption) *sdktrace.TracerProvider {

@@ -21,6 +21,12 @@ var (
 	ErrPoolAlreadyStarted = errors.New("pool already started")
 )
 
+// configurationEnvironment is the pool infrastructure dependency, not the business environment.
+type configurationEnvironment interface {
+	environment.ServiceEnvironment
+	RuntimeConfig() *config.RuntimeConfig
+}
+
 type Pool interface {
 	Start(ctx context.Context) error
 	Stop(ctx context.Context)
@@ -40,10 +46,10 @@ func MakeDelayTaskPool(env environment.ServiceEnvironment) (DelayPool, error) {
 	return makeDelayPool(env)
 }
 
-func MakePriorityTaskPool(env environment.ServiceEnvironment, poolConfig *config.PoolConfig) (PriorityTaskPool, error) {
+func MakePriorityTaskPool(env configurationEnvironment, poolConfig *config.PoolConfig) (PriorityTaskPool, error) {
 	return makePriorityTaskPool(env, poolConfig)
 }
 
-func MakeTaskPool(env environment.ServiceEnvironment, poolConfig *config.PoolConfig) (TaskPool, error) {
+func MakeTaskPool(env configurationEnvironment, poolConfig *config.PoolConfig) (TaskPool, error) {
 	return makeTaskPool(env, poolConfig)
 }

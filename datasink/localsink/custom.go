@@ -248,7 +248,7 @@ func MakeCustomEndpointConsumer[HandlerState, T, R any](stream runtime.TypedSink
 	}
 	var tr tracing.Tracer
 	if t := env.Tracing(); t != nil {
-		tr = t.Tracer(env.ServiceConfig().Name)
+		tr = t.Tracer(env.ServiceName())
 	}
 	typedEndpointConsumer := &typedCustomEndpointConsumer[HandlerState, T, R]{
 		DataSinkEndpointConsumer: runtime.MakeDataSinkEndpointConsumer[T, R](endpoint, stream),

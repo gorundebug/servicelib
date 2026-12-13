@@ -139,6 +139,10 @@ func (app *ServiceApp) closeConfigListeners() {
 	app.configListeners = nil
 }
 
+func (app *ServiceApp) ServiceName() string {
+	return app.ServiceConfig().Name
+}
+
 func (app *ServiceApp) ServiceConfig() *config.ServiceConfig {
 	return app.RuntimeConfig().GetServiceConfigByID(app.id)
 }
@@ -307,10 +311,6 @@ func (app *ServiceApp) RegisterHTTPHandler(path string, handler http.Handler) {
 	app.mux.Handle(path, handler)
 }
 
-func (app *ServiceApp) ServiceContext() interface{} {
-	return app.environment
-}
-
 func (app *ServiceApp) initRuntime(ctx context.Context,
 	name string,
 	env RuntimeEnvironment,
@@ -337,15 +337,15 @@ func (app *ServiceApp) initRuntime(ctx context.Context,
 	app.dep = dep
 
 	if dep != nil {
-		app.logsEngine, err = dep.LogsEngine(ctx, env)
+		app.logsEngine, err = dep.LogsEngine(ctx, serviceConfig, env)
 		if err != nil {
 			return err
 		}
-		app.metricsEngine, err = dep.MetricsEngine(ctx, env)
+		app.metricsEngine, err = dep.MetricsEngine(ctx, serviceConfig, env)
 		if err != nil {
 			return err
 		}
-		app.tracingEngine, err = dep.TracingEngine(ctx, env)
+		app.tracingEngine, err = dep.TracingEngine(ctx, serviceConfig, env)
 		if err != nil {
 			return err
 		}
@@ -393,7 +393,7 @@ func (app *ServiceApp) initRuntime(ctx context.Context,
 	app.managedDataConnectors = make(map[int]ManagedDataConnector)
 
 	if dep != nil {
-		app.delayPool, err = dep.DelayPool(ctx, env)
+		app.delayPool, err = dep.DelayPool(ctx, serviceConfig, env)
 		if err != nil {
 			return err
 		}

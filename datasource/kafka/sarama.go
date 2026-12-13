@@ -968,7 +968,7 @@ func MakeSaramaKafkaEndpointConsumer[HandlerState, T, R, E any](stream runtime.T
 	engine := env.Tracing()
 	var tr tracing.Tracer
 	if engine != nil {
-		tr = engine.Tracer(env.ServiceConfig().Name)
+		tr = engine.Tracer(env.ServiceName())
 	}
 	endpointConsumer := &saramaKafkaTypedEndpointConsumer[HandlerState, T, R, E]{
 		DataSourceEndpointConsumer: runtime.MakeDataSourceEndpointConsumer[T, R, E](endpoint, stream),

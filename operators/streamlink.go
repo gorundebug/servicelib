@@ -13,10 +13,14 @@ import (
 	"github.com/gorundebug/servicelib/runtime/environment"
 )
 
-// streamLink delegates Stream interface methods to an embedded parent stream.
-// Embed this type in link structs to avoid repeating boilerplate delegation.
+type configuredStream interface {
+	runtime.Stream
+	GetConfig() config.StreamConfig
+}
+
+// streamLink delegates metadata and runtime configuration to its parent.
 type streamLink struct {
-	stream runtime.Stream
+	stream configuredStream
 }
 
 func (s *streamLink) GetID() int {

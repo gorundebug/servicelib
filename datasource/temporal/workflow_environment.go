@@ -330,7 +330,7 @@ func (env *WorkflowEnvironment) makePool(name string, priority bool) *workflowPo
 		ctx: env.workflowCtx, name: name,
 		executors: max(1, cfg.ExecutorsCount), priority: priority,
 		metricsEnabled: !metrics.IsNoop(env.metrics),
-		metrics:        makeWorkflowPoolMetrics(env.metrics, env.ServiceConfig().Name, name, priority),
+		metrics:        makeWorkflowPoolMetrics(env.metrics, env.ServiceName(), name, priority),
 		recordFailure:  env.recordFailure,
 	}
 }

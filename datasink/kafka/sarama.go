@@ -723,7 +723,7 @@ func makeSaramaKafkaEndpointConsumer[HandlerState, T, R any](
 	}
 	var tr tracing.Tracer
 	if t := env.Tracing(); t != nil {
-		tr = t.Tracer(env.ServiceConfig().Name)
+		tr = t.Tracer(env.ServiceName())
 	}
 	ec := &saramaKafkaEndpointConsumer[HandlerState, T, R]{
 		endpoint: endpoint,

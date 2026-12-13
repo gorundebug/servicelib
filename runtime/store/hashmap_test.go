@@ -106,7 +106,6 @@ func (e *mockServiceEnvironment) Tracing() tracing.Tracing                      
 func (e *mockServiceEnvironment) RuntimeConfig() *config.RuntimeConfig                 { return nil }
 func (e *mockServiceEnvironment) Log() log.Logger                                      { return &mockLogger{} }
 func (e *mockServiceEnvironment) ServiceDependencies() environment.ServiceDependencies { return nil }
-func (e *mockServiceEnvironment) ServiceContext() interface{}                          { return nil }
 
 type mockJoinStorageConfig struct {
 	name     string
@@ -682,3 +681,5 @@ func TestRotate_PreservesStorage1ItemsInStorage2(t *testing.T) {
 		t.Fatal("item should survive second rotate (rescued from storage2)")
 	}
 }
+
+func (e *mockServiceEnvironment) ServiceName() string { return e.ServiceConfig().Name }

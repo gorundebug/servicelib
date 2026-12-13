@@ -16,7 +16,6 @@ import (
 	"time"
 
 	"github.com/gorundebug/servicelib/runtime/config"
-	"github.com/gorundebug/servicelib/runtime/environment"
 	"github.com/gorundebug/servicelib/runtime/environment/log"
 	"github.com/gorundebug/servicelib/runtime/environment/metrics"
 )
@@ -64,11 +63,11 @@ type PriorityTaskPoolImpl struct {
 	stopOnce                sync.Once
 	startOnce               sync.Once
 	cond                    *sync.Cond
-	environment             environment.ServiceEnvironment
+	environment             configurationEnvironment
 	fallbackConfig          config.PoolConfig
 }
 
-func makePriorityTaskPool(env environment.ServiceEnvironment, poolConfig *config.PoolConfig) (PriorityTaskPool, error) {
+func makePriorityTaskPool(env configurationEnvironment, poolConfig *config.PoolConfig) (PriorityTaskPool, error) {
 	capacity := poolConfig.QueueCapacity
 	if capacity == 0 {
 		capacity = defaultPriorityQueueCapacity
@@ -83,7 +82,7 @@ func makePriorityTaskPool(env environment.ServiceEnvironment, poolConfig *config
 		fallbackConfig:  *poolConfig,
 	}
 	scope := env.Metrics().Scope("priority_task_pool", metrics.Labels{
-		"service": env.ServiceConfig().Name,
+		"service": env.ServiceName(),
 		"name":    poolConfig.Name,
 	})
 	var err error

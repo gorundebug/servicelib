@@ -8,6 +8,7 @@
 package operatorservice
 
 import (
+ sdkconfig "github.com/gorundebug/servicelib/runtime/config"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -1463,19 +1464,19 @@ type testDeps struct {
 	logs    *testlog.TestLog
 }
 
-func (d *testDeps) MetricsEngine(_ context.Context, _ environment.ServiceEnvironment) (metrics.MetricsEngine, error) {
+func (d *testDeps) MetricsEngine(_ context.Context, _ *sdkconfig.ServiceConfig, _ environment.ServiceEnvironment) (metrics.MetricsEngine, error) {
 	return d.metrics, nil
 }
 
-func (d *testDeps) TracingEngine(_ context.Context, _ environment.ServiceEnvironment) (tracing.TracingEngine, error) {
+func (d *testDeps) TracingEngine(_ context.Context, _ *sdkconfig.ServiceConfig, _ environment.ServiceEnvironment) (tracing.TracingEngine, error) {
 	return d.tracing, nil
 }
 
-func (d *testDeps) LogsEngine(_ context.Context, _ environment.ServiceEnvironment) (log.LogsEngine, error) {
+func (d *testDeps) LogsEngine(_ context.Context, _ *sdkconfig.ServiceConfig, _ environment.ServiceEnvironment) (log.LogsEngine, error) {
 	return d.logs, nil
 }
 
-func (d *testDeps) DelayPool(_ context.Context, _ environment.ServiceEnvironment) (environment.DelayPool, error) {
+func (d *testDeps) DelayPool(_ context.Context, _ *sdkconfig.ServiceConfig, _ environment.ServiceEnvironment) (environment.DelayPool, error) {
 	return nil, nil
 }
 

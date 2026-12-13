@@ -43,7 +43,10 @@ var errDependencySelectionComplete = errors.New("dependency selection complete")
 
 // Stop before engine/resource creation, after exercising real initRuntime
 // dependency selection. Full service initialization is covered by integration.
-func (*capabilityDependencies) LogsEngine(context.Context, environment.ServiceEnvironment) (log.LogsEngine, error) {
+func (*capabilityDependencies) LogsEngine(_ context.Context, cfg *config.ServiceConfig, _ environment.ServiceEnvironment) (log.LogsEngine, error) {
+	if cfg == nil || cfg.Name != "dependency-test" {
+		return nil, errors.New("initial service configuration was not passed to dependency hook")
+	}
 	return nil, errDependencySelectionComplete
 }
 

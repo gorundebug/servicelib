@@ -326,7 +326,7 @@ func MakeGRPCServerStreamingEndpointConsumer[HandlerState, ReqT, ResR, T, R, E a
 	tracingEngine := env.Tracing()
 	tracingEnabled := tracingEngine != nil
 	if tracingEngine != nil {
-		tr = tracingEngine.Tracer(env.ServiceConfig().Name)
+		tr = tracingEngine.Tracer(env.ServiceName())
 	}
 	ec := &serverStreamingEndpointConsumer[HandlerState, ReqT, ResR, T, R, E]{
 		grpcTypedEndpointConsumer: grpcTypedEndpointConsumer[T, R, E]{

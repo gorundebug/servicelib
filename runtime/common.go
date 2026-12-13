@@ -28,6 +28,10 @@ import (
 type RuntimeEnvironment interface {
 	environment.ServiceEnvironment
 
+	// RuntimeConfig is reserved for graph infrastructure, not business handlers.
+	RuntimeConfig() *config.RuntimeConfig
+	ServiceConfig() *config.ServiceConfig
+
 	ServiceInit() error
 	Start(context.Context) error
 	ReloadConfig()
@@ -85,6 +89,8 @@ type Endpoint interface {
 	GetDataConnector() DataConnector
 }
 
+// Stream exposes business-facing identity and observability, not configuration.
+// Use the typed maker configuration and ServiceEnvironment config listeners.
 type Stream interface {
 	GetName() string
 	GetPipelineName() string
@@ -92,7 +98,6 @@ type Stream interface {
 	GetTransformationName() string
 	GetTypeName() string
 	GetID() int
-	GetConfig() config.StreamConfig
 	GetEnvironment() environment.ServiceEnvironment
 }
 
@@ -109,6 +114,7 @@ type RuntimeLinkInfo struct {
 }
 
 type RuntimeStream interface {
+	GetConfig() config.StreamConfig
 	Build() error
 	GetRuntimeEnvironment() RuntimeEnvironment
 	Stream() Stream

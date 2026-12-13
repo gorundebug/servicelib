@@ -16,7 +16,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/gorundebug/servicelib/runtime/config"
-	"github.com/gorundebug/servicelib/runtime/environment"
 	envlog "github.com/gorundebug/servicelib/runtime/environment/log"
 	"github.com/gorundebug/servicelib/runtime/environment/metrics"
 	"github.com/gorundebug/servicelib/runtime/testmetrics"
@@ -26,8 +25,8 @@ import (
 // ServiceConfig. All other methods panic — they should not be called during
 // metric registration.
 type mockServiceEnv struct {
-	environment.ServiceEnvironment // nil embedding: panics if unimplemented method called
-	m                              metrics.Metrics
+	configurationEnvironment // nil embedding: panics if unimplemented method called
+	m                        metrics.Metrics
 }
 
 func (e *mockServiceEnv) Metrics() metrics.Metrics { return e.m }
@@ -94,3 +93,5 @@ func TestDelayPoolRegistersMetrics(t *testing.T) {
 	require.ElementsMatch(t, expectedDelayPoolMetrics, m.RegisteredNames(),
 		"delay pool metrics changed — update expectedDelayPoolMetrics AND grafana/dashboards/05_pools.jsonnet")
 }
+
+func (e *mockServiceEnv) ServiceName() string { return e.ServiceConfig().Name }

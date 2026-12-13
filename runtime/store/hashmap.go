@@ -56,7 +56,7 @@ func MakeHashMapJoinStorage[K comparable](env environment.ServiceEnvironment, cf
         metricsEnabled: !metrics.IsNoop(env.Metrics()),
     }
     scope := env.Metrics().Scope("hashmap_join_storage", metrics.Labels{
-        "service": env.ServiceConfig().Name,
+        "service": env.ServiceName(),
         "name":    cfg.GetName(),
     })
     var err error

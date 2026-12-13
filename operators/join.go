@@ -144,7 +144,7 @@ func (s *JoinStream[K, T1, T2, R]) Out(ctx context.Context, value R) {
 }
 
 type joinStorageConfig struct {
-	stream runtime.Stream
+	stream configuredStream
 }
 
 func (jsc *joinStorageConfig) GetTTL() time.Duration {

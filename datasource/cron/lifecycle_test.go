@@ -44,7 +44,7 @@ func TestScheduleLifecycleOwnsContextUntilActualResult(t *testing.T) {
 	}
 	consumer.function = scheduleLifecycleProbe{
 		begin: func(ctx context.Context, sc StreamContext[string, string, error]) (context.Context, scheduleRequestState, error) {
-			if sc.Stream == nil || sc.Logger == nil || sc.Stream.GetConfig().GetProperty("requestBudgetMs") != 1000 {
+			if sc.Stream == nil || sc.Logger == nil || sc.Stream.GetName() != "Scheduled Work" {
 				t.Error("schedule handler lacks actual stream/configuration/logger")
 			}
 			work, cancel := context.WithTimeout(ctx, time.Minute)

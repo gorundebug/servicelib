@@ -127,7 +127,7 @@ func makeDelayPool(env environment.ServiceEnvironment) (DelayPool, error) {
 		metricsDisabled: metrics.IsNoop(env.Metrics()),
 	}
 	scope := env.Metrics().Scope("delay_pool", metrics.Labels{
-		"service": env.ServiceConfig().Name,
+		"service": env.ServiceName(),
 	})
 	var err error
 	pool.gaugeWaitQueueLength, err = scope.Gauge("wait_queue_length", "Delay pool wait queue length", nil)

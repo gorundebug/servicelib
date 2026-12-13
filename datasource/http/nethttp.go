@@ -339,7 +339,7 @@ func (ds *netHTTPDataSource) Start(ctx context.Context) error {
 
 func (ds *netHTTPDataSource) registerHandler(ep runtime.Endpoint, handler http.Handler) {
 	if ds.useDedicatedListener {
-		path := ds.GetEnvironment().RuntimeConfig().GetEndpointConfigByID(ep.GetID()).(*config.HttpEndpointConfig).Path
+		path := ds.GetRuntimeEnvironment().RuntimeConfig().GetEndpointConfigByID(ep.GetID()).(*config.HttpEndpointConfig).Path
 		ds.mux.Handle(path, handler)
 	}
 }
@@ -629,7 +629,7 @@ func MakeNetHTTPEndpointConsumer[HandlerState, ReqT, ResR, T, R, E any](
 	tracingEngine := env.Tracing()
 	tracingEnabled := tracingEngine != nil
 	if tracingEngine != nil {
-		tr = tracingEngine.Tracer(env.ServiceConfig().Name)
+		tr = tracingEngine.Tracer(env.ServiceName())
 	}
 	ec := &netHTTPEndpointTypedConsumer[HandlerState, ReqT, ResR, T, R, E]{
 		DataSourceEndpointConsumer: runtime.MakeDataSourceEndpointConsumer[T, R, E](endpoint, stream),
