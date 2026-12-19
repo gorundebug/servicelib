@@ -57,6 +57,13 @@ func TestTemporalConfigRoundTrip(t *testing.T) {
 	require.True(t, *app.DataConnectors[0].TlsEnabled)
 	require.Equal(t, "temporal.example.com", *app.DataConnectors[0].TlsServerName)
 	require.Equal(t, 2, *app.Endpoints[0].MaxConcurrentActivities)
+	require.Nil(t, app.Endpoints[0].TracingEnabled)
+	endpoint.TemporalExecutionType = api.Workflow
+	endpoint.TracingEnabled = true
+	endpoint.MaxConcurrentWorkflowTasks = 1
+	require.True(t, endpoint.GetTracingEnabled())
+	_, err = NewRuntimeConfig(cfg)
+	require.NoError(t, err)
 }
 
 func TestTemporalEndpointRequiresCompleteScheduleIdentity(t *testing.T) {

@@ -1907,6 +1907,9 @@ components:
             Enables tracing for events admitted by this DataSource endpoint. The current
             reloadable value is evaluated for every inbound event. DataSink adapters ignore
             this flag and only propagate tracing already present in the message context.
+            Temporal Activities do not support this flag: they inherit the tracing
+            decision from their caller. For Temporal, this flag is only available
+            on Workflow entrypoints.
         queryOperation:
           type: string
           enum: [Rows, Execute, GetObject, HeadObject, ListObjects, PutObject, DeleteObject]

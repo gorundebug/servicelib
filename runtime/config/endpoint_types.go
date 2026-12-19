@@ -146,7 +146,12 @@ type TemporalEndpointConfig struct {
 func (e *TemporalEndpointConfig) GetID() int              { return e.ID }
 func (e *TemporalEndpointConfig) GetName() string         { return e.Name }
 func (e *TemporalEndpointConfig) GetIdDataConnector() int { return e.IdDataConnector }
-func (e *TemporalEndpointConfig) GetTracingEnabled() bool { return e.TracingEnabled }
+
+// Activities only inherit the caller's tracing decision. This shared config
+// field belongs to Workflow entrypoints, never to an Activity sampling policy.
+func (e *TemporalEndpointConfig) GetTracingEnabled() bool {
+	return e.TemporalExecutionType == api.Workflow && e.TracingEnabled
+}
 
 // CustomEndpointConfig is the configuration for a custom endpoint.
 type CustomEndpointConfig struct {
