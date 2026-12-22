@@ -12,7 +12,7 @@ func TestJoinRenewalKeepsFirstExpiryCallback(t *testing.T) {
 	defer s.Stop(context.Background())
 	expired := make(chan string, 4)
 	var first, second atomic.Int32
-	s.JoinValue(context.Background(), "key", 0, 10, func(values [][]interface{}) bool {
+	s.JoinValue(context.Background(), "key", 0, 10, func(values [][]interface{}, _ error) bool {
 		if first.Add(1) > 1 {
 			if len(values) != 2 || values[0][0] != 10 || values[1][0] != 20 {
 				t.Errorf("expiry lost accumulated values: %v", values)
@@ -21,7 +21,7 @@ func TestJoinRenewalKeepsFirstExpiryCallback(t *testing.T) {
 		}
 		return false
 	})
-	s.JoinValue(context.Background(), "key", 1, 20, func([][]interface{}) bool {
+	s.JoinValue(context.Background(), "key", 1, 20, func(_ [][]interface{}, _ error) bool {
 		if second.Add(1) > 1 {
 			expired <- "second"
 		}
@@ -46,13 +46,13 @@ func TestJoinRenewalKeepsFirstContextCancellation(t *testing.T) {
 	defer cancelSecond()
 	expired := make(chan string, 4)
 	var first, second atomic.Int32
-	s.JoinValue(firstContext, "key", 0, 10, func([][]interface{}) bool {
+	s.JoinValue(firstContext, "key", 0, 10, func(_ [][]interface{}, _ error) bool {
 		if first.Add(1) > 1 {
 			expired <- "first"
 		}
 		return false
 	})
-	s.JoinValue(secondContext, "key", 1, 20, func([][]interface{}) bool {
+	s.JoinValue(secondContext, "key", 1, 20, func(_ [][]interface{}, _ error) bool {
 		if second.Add(1) > 1 {
 			expired <- "second"
 		}

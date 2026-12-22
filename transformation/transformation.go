@@ -18,6 +18,10 @@ func Map[T, R any](cfg *config.MapStreamConfig, stream runtime.TypedStream[T], f
 	return operators.MakeMapStream[T, R](cfg, stream, f)
 }
 
+func Convert[T, R any](cfg *config.ConvertStreamConfig, stream runtime.TypedStream[T], convert func(T) R) (runtime.TypedTransformConsumedStream[T, R], error) {
+	return operators.MakeConvertStream(cfg, stream, convert)
+}
+
 func Filter[T any](cfg *config.FilterStreamConfig, stream runtime.TypedStream[T], f operators.FilterFunction[T]) (runtime.TypedConsumedStream[T], error) {
 	return operators.MakeFilterStream[T](cfg, stream, f)
 }

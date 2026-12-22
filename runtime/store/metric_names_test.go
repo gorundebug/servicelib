@@ -28,21 +28,24 @@ type mockServiceEnv struct {
 	m metrics.Metrics
 }
 
-func (e *mockServiceEnv) Metrics() metrics.Metrics             { return e.m }
-func (e *mockServiceEnv) ServiceConfig() *config.ServiceConfig { return &config.ServiceConfig{Name: "test-svc"} }
-func (e *mockServiceEnv) Log() envlog.Logger                   { return nil }
+func (e *mockServiceEnv) Metrics() metrics.Metrics { return e.m }
+func (e *mockServiceEnv) ServiceConfig() *config.ServiceConfig {
+	return &config.ServiceConfig{Name: "test-svc"}
+}
+func (e *mockServiceEnv) Log() envlog.Logger { return nil }
 
 type testJoinStorageConfig struct {
 	name string
 }
 
-func (c *testJoinStorageConfig) GetTTL() time.Duration { return 0 }
+func (c *testJoinStorageConfig) GetTTL() time.Duration { return time.Hour }
 func (c *testJoinStorageConfig) GetRenewTTL() bool     { return false }
 func (c *testJoinStorageConfig) GetName() string       { return c.name }
 
 var expectedHashMapJoinStorageMetrics = []string{
 	"hashmap_join_storage_count",
 	"hashmap_join_storage_evictions_total",
+	"hashmap_join_storage_errors_total",
 }
 
 func TestHashMapJoinStorageRegistersMetrics(t *testing.T) {

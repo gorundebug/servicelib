@@ -52,6 +52,7 @@ var transformationNameMap = map[api.TransformationType]string{
 	api.TransformationTypeJoin:            "join",
 	api.TransformationTypeKeyBy:           "keyBy",
 	api.TransformationTypeMap:             "map",
+	api.TransformationTypeConvert:         "convert",
 	api.TransformationTypeMerge:           "merge",
 	api.TransformationTypeMultiJoin:       "multiJoin",
 	api.TransformationTypeSplit:           "split",
@@ -130,6 +131,22 @@ func NewRuntimeConfig(config Config) (*RuntimeConfig, error) {
 	}
 
 	for _, v := range config.GetStreams() {
+		switch join := v.(type) {
+		case *JoinStreamConfig:
+			if join.Ttl <= 0 {
+				return nil, fmt.Errorf("join %q requires a positive TTL", join.Name)
+			}
+			if err := join.JoinStorage.Validate(); err != nil {
+				return nil, fmt.Errorf("join %q: %w", join.Name, err)
+			}
+		case *MultiJoinStreamConfig:
+			if join.Ttl <= 0 {
+				return nil, fmt.Errorf("multi-join %q requires a positive TTL", join.Name)
+			}
+			if err := join.JoinStorage.Validate(); err != nil {
+				return nil, fmt.Errorf("multi-join %q: %w", join.Name, err)
+			}
+		}
 		if _, exists := runtimeCfg.streamsByName[v.GetName()]; exists {
 			return nil, fmt.Errorf("duplicate stream name: %s", v.GetName())
 		}
@@ -284,9 +301,20 @@ func NewRuntimeConfig(config Config) (*RuntimeConfig, error) {
 		}
 		runtimeCfg.typesByName[v.Name] = v
 	}
+	orderedLinks := make(map[LinkID]struct{})
 	for _, v := range config.GetLinks() {
 		if err := v.Validate(); err != nil {
 			return nil, fmt.Errorf("validate link error: %w", err)
+		}
+		if v.Order > 0 {
+			if _, ok := runtimeCfg.streamsByID[v.From].(*SplitStreamConfig); !ok {
+				return nil, fmt.Errorf("order is only supported on outgoing Split links: from=%d to=%d", v.From, v.To)
+			}
+			key := LinkID{From: v.From, To: v.Order}
+			if _, exists := orderedLinks[key]; exists {
+				return nil, fmt.Errorf("duplicate Split link order %d for stream %d", v.Order, v.From)
+			}
+			orderedLinks[key] = struct{}{}
 		}
 		id := LinkID{From: v.From, To: v.To}
 		if _, exists := runtimeCfg.linksByID[id]; exists {

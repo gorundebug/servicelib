@@ -132,6 +132,8 @@ func StreamConfigToAPI(sc StreamConfig) api.Stream {
 	case *InputStreamConfig:
 		s.ValueType = strOptPtr(c.ValueType)
 		s.IdEndpoint = intOptPtr(c.IdEndpoint)
+	case *ConvertStreamConfig:
+		s.ValueType = strOptPtr(c.ValueType)
 	case *MapStreamConfig:
 		s.ValueType = strOptPtr(c.ValueType)
 		s.FunctionName = strOptPtr(c.FunctionName)
@@ -159,9 +161,10 @@ func StreamConfigToAPI(sc StreamConfig) api.Stream {
 			jt := c.JoinType
 			s.JoinType = &jt
 		}
-		if c.JoinStorage != 0 {
-			js := c.JoinStorage
+		if storage := c.JoinStorage.Get(); storage != nil {
+			js := storage.GetType()
 			s.JoinStorage = &js
+			s.JoinStorageConfig = joinStorageSettingsToAPI(storage)
 		}
 		s.Ttl = intOptPtr(c.Ttl)
 		s.RenewTTL = boolOptPtr(c.RenewTTL)
@@ -173,9 +176,10 @@ func StreamConfigToAPI(sc StreamConfig) api.Stream {
 		s.FunctionDescription = strOptPtr(c.FunctionDescription)
 		s.FunctionInitializerGroup = strOptPtr(c.FunctionInitializerGroup)
 		s.PublicFunction = boolOptPtr(c.PublicFunction)
-		if c.JoinStorage != 0 {
-			js := c.JoinStorage
+		if storage := c.JoinStorage.Get(); storage != nil {
+			js := storage.GetType()
 			s.JoinStorage = &js
+			s.JoinStorageConfig = joinStorageSettingsToAPI(storage)
 		}
 		s.Ttl = intOptPtr(c.Ttl)
 		s.RenewTTL = boolOptPtr(c.RenewTTL)
@@ -558,6 +562,9 @@ func LinkConfigToAPI(l *LinkConfig) api.Link {
 		To:            l.To,
 		CallSemantics: api.CallSemanticsInherited,
 	}
+	if l.Order > 0 {
+		link.Order = &l.Order
+	}
 	if l.CallSemantics != nil {
 		if cs := l.CallSemantics.Get(); cs != nil {
 			link.CallSemantics = cs.GetType()
@@ -617,4 +624,18 @@ func boolOptPtr(b bool) *bool {
 		return nil
 	}
 	return &b
+}
+
+func joinStorageSettingsToAPI(storage JoinStorageConfig) *api.JoinStorageSettings {
+	switch s := storage.(type) {
+	case *RocksDBJoinStorageConfig:
+		return &api.JoinStorageSettings{Rocksdb: &api.RocksDBJoinStorageSettings{Path: strOptPtr(s.Path)}}
+	case *AerospikeJoinStorageConfig:
+		return &api.JoinStorageSettings{Aerospike: &api.AerospikeJoinStorageSettings{
+			Hosts: strOptPtr(s.Hosts), Namespace: strOptPtr(s.Namespace), Set: strOptPtr(s.Set),
+			Username: strOptPtr(s.Username), TimeoutMs: intOptPtr(s.TimeoutMs),
+		}}
+	default:
+		return nil
+	}
 }

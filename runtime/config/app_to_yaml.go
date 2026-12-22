@@ -130,9 +130,9 @@ func ToCamelCaseFirstLower(text string) string {
 
 // AppToYaml serialises a *api.StreamApp back to the hierarchical YAML format
 // understood by the designer (same format as the frontend-produced config files).
-// deploymentYAML preserves the API JSON field names, explicit zero values and
-// scalar unions without maintaining a second Kubernetes schema in this exporter.
-func deploymentYAML(policy *api.DeploymentSettings) (*yaml.Node, error) {
+// modelYAML preserves the API JSON field names, explicit zero values and
+// scalar unions in the exported model.
+func modelYAML(policy any) (*yaml.Node, error) {
 	data, err := json.Marshal(policy)
 	if err != nil {
 		return nil, err
@@ -205,7 +205,7 @@ func AppToYaml(app *api.StreamApp) ([]byte, error) {
 		settingsNode["repoPath"] = *app.Settings.RepoPath
 	}
 	if app.Settings.Deployment != nil {
-		node, err := deploymentYAML(app.Settings.Deployment)
+		node, err := modelYAML(app.Settings.Deployment)
 		if err != nil {
 			return nil, fmt.Errorf("project deployment: %w", err)
 		}
@@ -680,7 +680,7 @@ func AppToYaml(app *api.StreamApp) ([]byte, error) {
 				"kubernetesWorkloadType": svc.KubernetesWorkloadType,
 			}
 			if svc.Deployment != nil {
-				node, err := deploymentYAML(svc.Deployment)
+				node, err := modelYAML(svc.Deployment)
 				if err != nil {
 					return nil, fmt.Errorf("service %s deployment: %w", svc.Name, err)
 				}
@@ -751,6 +751,13 @@ func AppToYaml(app *api.StreamApp) ([]byte, error) {
 						if s.JoinStorage != nil {
 							sNode["joinStorage"] = enumNameFromMap(rev, "JoinStorageType", int(*s.JoinStorage))
 						}
+						if s.JoinStorageConfig != nil {
+							node, err := modelYAML(s.JoinStorageConfig)
+							if err != nil {
+								return nil, err
+							}
+							sNode["joinStorageConfig"] = node
+						}
 						if s.Pattern != nil {
 							sNode["pattern"] = enumNameFromMap(rev, "ProcessPattern", int(*s.Pattern))
 						}
@@ -805,6 +812,9 @@ func AppToYaml(app *api.StreamApp) ([]byte, error) {
 					}
 					if l.CallSemantics != 0 {
 						lNode["callSemantics"] = enumNameFromMap(rev, "CallSemantics", int(l.CallSemantics))
+					}
+					if l.Order != nil {
+						lNode["order"] = *l.Order
 					}
 					if l.PoolName != nil {
 						lNode["poolName"] = *l.PoolName

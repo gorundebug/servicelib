@@ -8,12 +8,12 @@
 package operatorservice
 
 import (
- sdkconfig "github.com/gorundebug/servicelib/runtime/config"
 	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	sdkconfig "github.com/gorundebug/servicelib/runtime/config"
 	"io"
 	"net/http"
 	"reflect"
@@ -1078,7 +1078,7 @@ func (s *OperatorService) buildRuntime(_ context.Context) error {
 		return err
 	}
 	joinStream, err := transformation.Join[string, *Message, *Message, *Message](&cfg.Streams.JoinStream, keyByJoinLeft, keyByJoinRight,
-		transformation.JoinHandler[string, *Message, *Message, *Message](func(ctx context.Context, _ runtime.Stream, key string, left []*Message, right []*Message, out runtime.Collect[*Message]) bool {
+		transformation.JoinHandler[string, *Message, *Message, *Message](func(ctx context.Context, _ runtime.Stream, key string, left []*Message, right []*Message, out runtime.Collect[*Message], _ error) bool {
 			if len(left) > 0 && len(right) > 0 {
 				out.Out(ctx, &Message{Key: key, Value: left[0].Value + right[0].Value, Text: left[0].Text + "+" + right[0].Text})
 				return true
@@ -1129,7 +1129,7 @@ func (s *OperatorService) buildRuntime(_ context.Context) error {
 		return err
 	}
 	joinStreamLeft, err := transformation.Join[string, *Message, *Message, *Message](&cfg.Streams.JoinStreamLeft, keyByJoinLLeft, keyByJoinRLeft,
-		transformation.JoinHandler[string, *Message, *Message, *Message](func(ctx context.Context, _ runtime.Stream, key string, left []*Message, right []*Message, out runtime.Collect[*Message]) bool {
+		transformation.JoinHandler[string, *Message, *Message, *Message](func(ctx context.Context, _ runtime.Stream, key string, left []*Message, right []*Message, out runtime.Collect[*Message], _ error) bool {
 			// Left join: handler fires when left is non-empty; right may be empty
 			rightText := ""
 			rightVal := 0
@@ -1184,7 +1184,7 @@ func (s *OperatorService) buildRuntime(_ context.Context) error {
 		return err
 	}
 	joinStreamRight, err := transformation.Join[string, *Message, *Message, *Message](&cfg.Streams.JoinStreamRight, keyByJoinLRight, keyByJoinRRight,
-		transformation.JoinHandler[string, *Message, *Message, *Message](func(ctx context.Context, _ runtime.Stream, key string, left []*Message, right []*Message, out runtime.Collect[*Message]) bool {
+		transformation.JoinHandler[string, *Message, *Message, *Message](func(ctx context.Context, _ runtime.Stream, key string, left []*Message, right []*Message, out runtime.Collect[*Message], _ error) bool {
 			// Right join: handler fires when right is non-empty; left may be empty
 			leftText := ""
 			leftVal := 0
@@ -1239,7 +1239,7 @@ func (s *OperatorService) buildRuntime(_ context.Context) error {
 		return err
 	}
 	joinStreamOuter, err := transformation.Join[string, *Message, *Message, *Message](&cfg.Streams.JoinStreamOuter, keyByJoinLOuter, keyByJoinROuter,
-		transformation.JoinHandler[string, *Message, *Message, *Message](func(ctx context.Context, _ runtime.Stream, key string, left []*Message, right []*Message, out runtime.Collect[*Message]) bool {
+		transformation.JoinHandler[string, *Message, *Message, *Message](func(ctx context.Context, _ runtime.Stream, key string, left []*Message, right []*Message, out runtime.Collect[*Message], _ error) bool {
 			// Outer join: handler fires on every arrival regardless of which side
 			var parts []string
 			val := 0
@@ -1348,7 +1348,7 @@ func (s *OperatorService) buildRuntime(_ context.Context) error {
 		return err
 	}
 	multiJoinStream, err := transformation.MultiJoin[string, *Message, *Message](&cfg.Streams.MultiJoinStream, kbMJ1,
-		transformation.MultiJoinHandler[string, *Message, *Message](func(ctx context.Context, _ runtime.Stream, key string, values [][]interface{}, out runtime.Collect[*Message]) bool {
+		transformation.MultiJoinHandler[string, *Message, *Message](func(ctx context.Context, _ runtime.Stream, key string, values [][]interface{}, out runtime.Collect[*Message], _ error) bool {
 			if len(values) < 3 || len(values[0]) == 0 || len(values[1]) == 0 || len(values[2]) == 0 {
 				return false
 			}

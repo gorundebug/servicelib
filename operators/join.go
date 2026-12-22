@@ -17,6 +17,7 @@ import (
 	"github.com/gorundebug/servicelib/runtime"
 	"github.com/gorundebug/servicelib/runtime/config"
 	"github.com/gorundebug/servicelib/runtime/datastruct"
+	"github.com/gorundebug/servicelib/runtime/serde"
 	"github.com/gorundebug/servicelib/runtime/store"
 )
 
@@ -28,10 +29,10 @@ type JoinFunctionContext[K comparable, T1, T2, R any] struct {
 	f      JoinFunction[K, T1, T2, R]
 }
 
-func (f *JoinFunctionContext[K, T1, T2, R]) call(ctx context.Context, key K, leftValue []T1, rightValue []T2, out runtime.Collect[R]) bool {
+func (f *JoinFunctionContext[K, T1, T2, R]) call(ctx context.Context, key K, leftValue []T1, rightValue []T2, out runtime.Collect[R], err error) bool {
 	f.BeforeCall()
 	defer f.AfterCall()
-	result := f.f.Join(ctx, f.stream, key, leftValue, rightValue, out)
+	result := f.f.Join(ctx, f.stream, key, leftValue, rightValue, out, err)
 	return result
 }
 
@@ -67,7 +68,11 @@ type JoinStream[K comparable, T1, T2, R any] struct {
 }
 
 func (s *JoinStream[K, T1, T2, R]) consume(ctx context.Context, key K, index int, value interface{}) {
-	s.joinStorage.JoinValue(ctx, key, index, value, func(values [][]interface{}) bool {
+	s.joinStorage.JoinValue(ctx, key, index, value, func(values [][]interface{}, err error) bool {
+		if err != nil {
+			s.f.call(ctx, key, nil, nil, s, err)
+			return false
+		}
 		canCall := false
 		switch s.joinType {
 		case api.JoinTypeInner:
@@ -94,7 +99,7 @@ func (s *JoinStream[K, T1, T2, R]) consume(ctx context.Context, key K, index int
 					rightValues[idx] = v.(T2)
 				}
 			}
-			return s.f.call(ctx, key, leftValues, rightValues, s)
+			return s.f.call(ctx, key, leftValues, rightValues, s, nil)
 		}
 		return false
 	})
@@ -186,7 +191,7 @@ func MakeJoinStream[K comparable, T1, T2, R any](streamConfig *config.JoinStream
 	}
 
 	stgCfg := &joinStorageConfig{stream: joinStream}
-	stg := env.CreateKeyValueJoinStorage(streamConfig.JoinStorage, stgCfg, joinStream)
+	stg := env.CreateKeyValueJoinStorage(streamConfig.JoinStorage.Get().GetType(), stgCfg, joinStream)
 	if stg != nil {
 		var ok bool
 		if joinStream.joinStorage, ok = stg.(store.JoinStorage[K]); !ok {
@@ -194,7 +199,15 @@ func MakeJoinStream[K comparable, T1, T2, R any](streamConfig *config.JoinStream
 		}
 	} else {
 		var stgErr error
-		joinStream.joinStorage, stgErr = store.MakeJoinStorage[K](streamConfig.JoinStorage, env, stgCfg)
+		joinStream.joinStorage, stgErr = store.MakeJoinStorage[K](streamConfig.JoinStorage, env, stgCfg, func(index int) serde.Serializer {
+			if index == 0 {
+				return stream.GetSerde().ValueSerializer()
+			}
+			if index == 1 {
+				return streamRight.GetSerde().ValueSerializer()
+			}
+			return nil
+		})
 		if stgErr != nil {
 			return nil, stgErr
 		}

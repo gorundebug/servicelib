@@ -114,26 +114,26 @@ func (s *FilterStreamConfig) GetYPos() float64                { return s.YPos }
 
 // JoinStreamConfig is the configuration for the Join transformation.
 type JoinStreamConfig struct {
-	ID                       int                 `yaml:"id" mapstructure:"id" json:"id"`
-	Name                     string              `yaml:"name" mapstructure:"name" json:"name"`
-	Pipeline                 string              `yaml:"pipeline" mapstructure:"pipeline" json:"pipeline"`
-	Component                string              `yaml:"component,omitempty" mapstructure:"component" json:"component"`
-	IdService                int                 `yaml:"idService" mapstructure:"idService" json:"idService"`
-	IdSource                 int                 `yaml:"idSource" mapstructure:"idSource" json:"idSource"`
-	IdSources                []int               `yaml:"idSources" mapstructure:"idSources" json:"idSources"`
-	XPos                     float64             `yaml:"xPos" mapstructure:"xPos" json:"xPos"`
-	YPos                     float64             `yaml:"yPos" mapstructure:"yPos" json:"yPos"`
-	ValueType                string              `yaml:"valueType,omitempty" mapstructure:"valueType" json:"valueType"`
-	JoinType                 api.JoinType        `yaml:"joinType,omitempty" mapstructure:"joinType" json:"joinType"`
-	JoinStorage              api.JoinStorageType `yaml:"joinStorage,omitempty" mapstructure:"joinStorage" json:"joinStorage"`
-	Ttl                      int                 `yaml:"ttl,omitempty" mapstructure:"ttl" json:"ttl"`
-	RenewTTL                 bool                `yaml:"renewTTL,omitempty" mapstructure:"renewTTL" json:"renewTTL"`
-	FunctionPackage          string              `yaml:"functionPackage,omitempty" mapstructure:"functionPackage" json:"functionPackage"`
-	FunctionName             string              `yaml:"functionName,omitempty" mapstructure:"functionName" json:"functionName"`
-	PublicFunction           bool                `yaml:"publicFunction,omitempty" mapstructure:"publicFunction" json:"publicFunction"`
-	FunctionDescription      string              `yaml:"functionDescription,omitempty" mapstructure:"functionDescription" json:"functionDescription"`
-	FunctionInitializerGroup string              `yaml:"functionInitializerGroup,omitempty" mapstructure:"functionInitializerGroup" json:"functionInitializerGroup"`
-	FunctionModule           string              `yaml:"functionModule,omitempty" mapstructure:"functionModule" json:"functionModule"`
+	ID                       int               `yaml:"id" mapstructure:"id" json:"id"`
+	Name                     string            `yaml:"name" mapstructure:"name" json:"name"`
+	Pipeline                 string            `yaml:"pipeline" mapstructure:"pipeline" json:"pipeline"`
+	Component                string            `yaml:"component,omitempty" mapstructure:"component" json:"component"`
+	IdService                int               `yaml:"idService" mapstructure:"idService" json:"idService"`
+	IdSource                 int               `yaml:"idSource" mapstructure:"idSource" json:"idSource"`
+	IdSources                []int             `yaml:"idSources" mapstructure:"idSources" json:"idSources"`
+	XPos                     float64           `yaml:"xPos" mapstructure:"xPos" json:"xPos"`
+	YPos                     float64           `yaml:"yPos" mapstructure:"yPos" json:"yPos"`
+	ValueType                string            `yaml:"valueType,omitempty" mapstructure:"valueType" json:"valueType"`
+	JoinType                 api.JoinType      `yaml:"joinType,omitempty" mapstructure:"joinType" json:"joinType"`
+	JoinStorage              *JoinStorageGroup `yaml:"joinStorage" mapstructure:"joinStorage" json:"joinStorage"`
+	Ttl                      int               `yaml:"ttl,omitempty" mapstructure:"ttl" json:"ttl"`
+	RenewTTL                 bool              `yaml:"renewTTL,omitempty" mapstructure:"renewTTL" json:"renewTTL"`
+	FunctionPackage          string            `yaml:"functionPackage,omitempty" mapstructure:"functionPackage" json:"functionPackage"`
+	FunctionName             string            `yaml:"functionName,omitempty" mapstructure:"functionName" json:"functionName"`
+	PublicFunction           bool              `yaml:"publicFunction,omitempty" mapstructure:"publicFunction" json:"publicFunction"`
+	FunctionDescription      string            `yaml:"functionDescription,omitempty" mapstructure:"functionDescription" json:"functionDescription"`
+	FunctionInitializerGroup string            `yaml:"functionInitializerGroup,omitempty" mapstructure:"functionInitializerGroup" json:"functionInitializerGroup"`
+	FunctionModule           string            `yaml:"functionModule,omitempty" mapstructure:"functionModule" json:"functionModule"`
 	PropertyHolder           `yaml:"-" mapstructure:"-" json:"-"`
 }
 
@@ -150,25 +150,25 @@ func (s *JoinStreamConfig) GetYPos() float64                { return s.YPos }
 
 // MultiJoinStreamConfig is the configuration for the MultiJoin transformation.
 type MultiJoinStreamConfig struct {
-	ID                       int                 `yaml:"id" mapstructure:"id" json:"id"`
-	Name                     string              `yaml:"name" mapstructure:"name" json:"name"`
-	Pipeline                 string              `yaml:"pipeline" mapstructure:"pipeline" json:"pipeline"`
-	Component                string              `yaml:"component,omitempty" mapstructure:"component" json:"component"`
-	IdService                int                 `yaml:"idService" mapstructure:"idService" json:"idService"`
-	IdSource                 int                 `yaml:"idSource" mapstructure:"idSource" json:"idSource"`
-	IdSources                []int               `yaml:"idSources" mapstructure:"idSources" json:"idSources"`
-	XPos                     float64             `yaml:"xPos" mapstructure:"xPos" json:"xPos"`
-	YPos                     float64             `yaml:"yPos" mapstructure:"yPos" json:"yPos"`
-	ValueType                string              `yaml:"valueType,omitempty" mapstructure:"valueType" json:"valueType"`
-	JoinStorage              api.JoinStorageType `yaml:"joinStorage,omitempty" mapstructure:"joinStorage" json:"joinStorage"`
-	Ttl                      int                 `yaml:"ttl,omitempty" mapstructure:"ttl" json:"ttl"`
-	RenewTTL                 bool                `yaml:"renewTTL,omitempty" mapstructure:"renewTTL" json:"renewTTL"`
-	FunctionPackage          string              `yaml:"functionPackage,omitempty" mapstructure:"functionPackage" json:"functionPackage"`
-	FunctionName             string              `yaml:"functionName,omitempty" mapstructure:"functionName" json:"functionName"`
-	PublicFunction           bool                `yaml:"publicFunction,omitempty" mapstructure:"publicFunction" json:"publicFunction"`
-	FunctionDescription      string              `yaml:"functionDescription,omitempty" mapstructure:"functionDescription" json:"functionDescription"`
-	FunctionInitializerGroup string              `yaml:"functionInitializerGroup,omitempty" mapstructure:"functionInitializerGroup" json:"functionInitializerGroup"`
-	FunctionModule           string              `yaml:"functionModule,omitempty" mapstructure:"functionModule" json:"functionModule"`
+	ID                       int               `yaml:"id" mapstructure:"id" json:"id"`
+	Name                     string            `yaml:"name" mapstructure:"name" json:"name"`
+	Pipeline                 string            `yaml:"pipeline" mapstructure:"pipeline" json:"pipeline"`
+	Component                string            `yaml:"component,omitempty" mapstructure:"component" json:"component"`
+	IdService                int               `yaml:"idService" mapstructure:"idService" json:"idService"`
+	IdSource                 int               `yaml:"idSource" mapstructure:"idSource" json:"idSource"`
+	IdSources                []int             `yaml:"idSources" mapstructure:"idSources" json:"idSources"`
+	XPos                     float64           `yaml:"xPos" mapstructure:"xPos" json:"xPos"`
+	YPos                     float64           `yaml:"yPos" mapstructure:"yPos" json:"yPos"`
+	ValueType                string            `yaml:"valueType,omitempty" mapstructure:"valueType" json:"valueType"`
+	JoinStorage              *JoinStorageGroup `yaml:"joinStorage" mapstructure:"joinStorage" json:"joinStorage"`
+	Ttl                      int               `yaml:"ttl,omitempty" mapstructure:"ttl" json:"ttl"`
+	RenewTTL                 bool              `yaml:"renewTTL,omitempty" mapstructure:"renewTTL" json:"renewTTL"`
+	FunctionPackage          string            `yaml:"functionPackage,omitempty" mapstructure:"functionPackage" json:"functionPackage"`
+	FunctionName             string            `yaml:"functionName,omitempty" mapstructure:"functionName" json:"functionName"`
+	PublicFunction           bool              `yaml:"publicFunction,omitempty" mapstructure:"publicFunction" json:"publicFunction"`
+	FunctionDescription      string            `yaml:"functionDescription,omitempty" mapstructure:"functionDescription" json:"functionDescription"`
+	FunctionInitializerGroup string            `yaml:"functionInitializerGroup,omitempty" mapstructure:"functionInitializerGroup" json:"functionInitializerGroup"`
+	FunctionModule           string            `yaml:"functionModule,omitempty" mapstructure:"functionModule" json:"functionModule"`
 	PropertyHolder           `yaml:"-" mapstructure:"-" json:"-"`
 }
 
@@ -304,6 +304,33 @@ func (s *FlatMapIterableStreamConfig) GetIdSource() int    { return s.IdSource }
 func (s *FlatMapIterableStreamConfig) GetIdSources() []int { return nil }
 func (s *FlatMapIterableStreamConfig) GetXPos() float64    { return s.XPos }
 func (s *FlatMapIterableStreamConfig) GetYPos() float64    { return s.YPos }
+
+// ConvertStreamConfig is the configuration for the Convert transformation.
+type ConvertStreamConfig struct {
+	ID             int     `yaml:"id" mapstructure:"id" json:"id"`
+	Name           string  `yaml:"name" mapstructure:"name" json:"name"`
+	Pipeline       string  `yaml:"pipeline" mapstructure:"pipeline" json:"pipeline"`
+	Component      string  `yaml:"component,omitempty" mapstructure:"component" json:"component"`
+	IdService      int     `yaml:"idService" mapstructure:"idService" json:"idService"`
+	IdSource       int     `yaml:"idSource" mapstructure:"idSource" json:"idSource"`
+	XPos           float64 `yaml:"xPos" mapstructure:"xPos" json:"xPos"`
+	YPos           float64 `yaml:"yPos" mapstructure:"yPos" json:"yPos"`
+	ValueType      string  `yaml:"valueType,omitempty" mapstructure:"valueType" json:"valueType"`
+	PropertyHolder `yaml:"-" mapstructure:"-" json:"-"`
+}
+
+func (s *ConvertStreamConfig) GetID() int           { return s.ID }
+func (s *ConvertStreamConfig) GetName() string      { return s.Name }
+func (s *ConvertStreamConfig) GetPipeline() string  { return s.Pipeline }
+func (s *ConvertStreamConfig) GetComponent() string { return s.Component }
+func (s *ConvertStreamConfig) GetType() api.TransformationType {
+	return api.TransformationTypeConvert
+}
+func (s *ConvertStreamConfig) GetIdService() int   { return s.IdService }
+func (s *ConvertStreamConfig) GetIdSource() int    { return s.IdSource }
+func (s *ConvertStreamConfig) GetIdSources() []int { return nil }
+func (s *ConvertStreamConfig) GetXPos() float64    { return s.XPos }
+func (s *ConvertStreamConfig) GetYPos() float64    { return s.YPos }
 
 // KeyByStreamConfig is the configuration for the KeyBy transformation.
 type KeyByStreamConfig struct {

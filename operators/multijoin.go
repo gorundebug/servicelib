@@ -28,10 +28,10 @@ type MultiJoinFunctionContext[K comparable, T, R any] struct {
 	f      MultiJoinFunction[K, T, R]
 }
 
-func (f *MultiJoinFunctionContext[K, T, R]) call(ctx context.Context, key K, values [][]interface{}, out runtime.Collect[R]) bool {
+func (f *MultiJoinFunctionContext[K, T, R]) call(ctx context.Context, key K, values [][]interface{}, out runtime.Collect[R], err error) bool {
 	f.BeforeCall()
 	defer f.AfterCall()
-	result := f.f.MultiJoin(ctx, f.stream, key, values, out)
+	result := f.f.MultiJoin(ctx, f.stream, key, values, out, err)
 	return result
 }
 
@@ -39,6 +39,7 @@ type multiJoinLinkStream interface {
 	runtime.Stream
 	serializeValue(value interface{}) ([]byte, error)
 	deserializeValue([]byte) (interface{}, error)
+	valueSerializer() serde.Serializer
 }
 
 type MultiJoinLinkStream[K comparable, T1, T2, R any] struct {
@@ -78,6 +79,8 @@ func MakeMultiJoinLink[K comparable, T1, T2, R any](
 	link.index = multiJoin.addLink(link)
 	return nil
 }
+
+func (s *MultiJoinLinkStream[K, T1, T2, R]) valueSerializer() serde.Serializer { return s.serdeValue }
 
 func (s *MultiJoinLinkStream[K, T1, T2, R]) serializeValue(value interface{}) ([]byte, error) {
 	v := value.(T2)
@@ -140,7 +143,7 @@ func MakeMultiJoinStream[K comparable, T, R any](
 		},
 	}
 	stgCfg := &multiJoinStorageConfig{stream: multiJoinStream}
-	stg := env.CreateKeyValueJoinStorage(streamConfig.JoinStorage, stgCfg, multiJoinStream)
+	stg := env.CreateKeyValueJoinStorage(streamConfig.JoinStorage.Get().GetType(), stgCfg, multiJoinStream)
 	if stg != nil {
 		var ok bool
 		if multiJoinStream.joinStorage, ok = stg.(store.JoinStorage[K]); !ok {
@@ -148,7 +151,15 @@ func MakeMultiJoinStream[K comparable, T, R any](
 		}
 	} else {
 		var stgErr error
-		multiJoinStream.joinStorage, stgErr = store.MakeJoinStorage[K](streamConfig.JoinStorage, env, stgCfg)
+		multiJoinStream.joinStorage, stgErr = store.MakeJoinStorage[K](streamConfig.JoinStorage, env, stgCfg, func(index int) serde.Serializer {
+			if index == 0 {
+				return leftStream.GetSerde().ValueSerializer()
+			}
+			if index <= len(multiJoinStream.links) {
+				return multiJoinStream.links[index-1].valueSerializer()
+			}
+			return nil
+		})
 		if stgErr != nil {
 			return nil, stgErr
 		}
@@ -164,9 +175,13 @@ func MakeMultiJoinStream[K comparable, T, R any](
 }
 
 func (s *MultiJoinStream[K, T, R]) consume(ctx context.Context, key K, index int, value interface{}) {
-	s.joinStorage.JoinValue(ctx, key, index, value, func(values [][]interface{}) bool {
+	s.joinStorage.JoinValue(ctx, key, index, value, func(values [][]interface{}, err error) bool {
+		if err != nil {
+			s.f.call(ctx, key, nil, s, err)
+			return false
+		}
 		if len(values) > 0 && len(values[0]) > 0 {
-			return s.f.call(ctx, key, values, s)
+			return s.f.call(ctx, key, values, s, nil)
 		}
 		return false
 	})

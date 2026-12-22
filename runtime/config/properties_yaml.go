@@ -409,6 +409,23 @@ func (c FlatMapIterableStreamConfig) MarshalYAML() (any, error) {
 	return EncodeConfigurationYAML(fields(c), c.Properties())
 }
 
+func (c *ConvertStreamConfig) UnmarshalYAML(unmarshal func(any) error) error {
+	type fields ConvertStreamConfig
+	wire := struct {
+		*fields `yaml:",inline"`
+		Extra   map[string]any `yaml:",inline"`
+	}{fields: (*fields)(c)}
+	if err := unmarshal(&wire); err != nil {
+		return err
+	}
+	c.setPropertyValues(wire.Extra)
+	return nil
+}
+func (c ConvertStreamConfig) MarshalYAML() (any, error) {
+	type fields ConvertStreamConfig
+	return EncodeConfigurationYAML(fields(c), c.Properties())
+}
+
 func (c *KeyByStreamConfig) UnmarshalYAML(unmarshal func(any) error) error {
 	type fields KeyByStreamConfig
 	wire := struct {

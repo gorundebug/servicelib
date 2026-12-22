@@ -21,7 +21,7 @@ func TestJoinTTLIncludesInitialCallbackTime(t *testing.T) {
 	var calls atomic.Int32
 	go func() {
 		defer close(done)
-		s.JoinValue(context.Background(), "key", 0, 42, func(values [][]interface{}) bool {
+		s.JoinValue(context.Background(), "key", 0, 42, func(values [][]interface{}, _ error) bool {
 			switch calls.Add(1) {
 			case 1:
 				close(entered)
@@ -63,7 +63,7 @@ func TestJoinRenewedTTLDoesNotExpireAtOriginalDeadline(t *testing.T) {
 	defer s.Stop(context.Background())
 	var calls atomic.Int32
 	expired := make(chan time.Time, 1)
-	callback := func(values [][]interface{}) bool {
+	callback := func(values [][]interface{}, _ error) bool {
 		if calls.Add(1) == 3 {
 			expired <- time.Now()
 		}

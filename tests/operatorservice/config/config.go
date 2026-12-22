@@ -608,14 +608,14 @@ func MakeConfig() *Config {
 			KeyByJoinLeft:  cfg.KeyByStreamConfig{ID: keyByJoinLeftId, Name: "KeyByJoinLeft", IdService: operatorServiceId, IdSource: inputJoinLeftId, KeyType: "string", ValueType: "Message"},
 			InputJoinRight: cfg.InputStreamConfig{ID: inputJoinRightId, Name: "InputJoinRight", IdService: operatorServiceId, IdEndpoint: endpointJoinRightId, ValueType: "Message"},
 			KeyByJoinRight: cfg.KeyByStreamConfig{ID: keyByJoinRightId, Name: "KeyByJoinRight", IdService: operatorServiceId, IdSource: inputJoinRightId, KeyType: "string", ValueType: "Message"},
-			JoinStream:     cfg.JoinStreamConfig{ID: joinStreamId, Name: "JoinStream", IdService: operatorServiceId, IdSource: keyByJoinLeftId, IdSources: []int{keyByJoinLeftId, keyByJoinRightId}, JoinType: api.JoinTypeInner, JoinStorage: api.JoinStorageTypeHashMap},
+			JoinStream:     cfg.JoinStreamConfig{ID: joinStreamId, Name: "JoinStream", IdService: operatorServiceId, IdSource: keyByJoinLeftId, IdSources: []int{keyByJoinLeftId, keyByJoinRightId}, JoinType: api.JoinTypeInner, JoinStorage: &cfg.JoinStorageGroup{HashMap: &cfg.HashMapJoinStorageConfig{}}, Ttl: 3600000},
 			SinkJoin:       cfg.SinkStreamConfig{ID: sinkJoinId, Name: "SinkJoin", IdService: operatorServiceId, IdSource: joinStreamId, IdEndpoint: sinkEndpointJoinId},
 
 			InputJoinLLeft: cfg.InputStreamConfig{ID: inputJoinLLeftId, Name: "InputJoinLLeft", IdService: operatorServiceId, IdEndpoint: endpointJoinLLeftId, ValueType: "Message"},
 			KeyByJoinLLeft: cfg.KeyByStreamConfig{ID: keyByJoinLLeftId, Name: "KeyByJoinLLeft", IdService: operatorServiceId, IdSource: inputJoinLLeftId, KeyType: "string", ValueType: "Message"},
 			InputJoinRLeft: cfg.InputStreamConfig{ID: inputJoinRLeftId, Name: "InputJoinRLeft", IdService: operatorServiceId, IdEndpoint: endpointJoinRLeftId, ValueType: "Message"},
 			KeyByJoinRLeft: cfg.KeyByStreamConfig{ID: keyByJoinRLeftId, Name: "KeyByJoinRLeft", IdService: operatorServiceId, IdSource: inputJoinRLeftId, KeyType: "string", ValueType: "Message"},
-			JoinStreamLeft: cfg.JoinStreamConfig{ID: joinStreamLeftId, Name: "JoinStreamLeft", IdService: operatorServiceId, IdSource: keyByJoinLLeftId, IdSources: []int{keyByJoinLLeftId, keyByJoinRLeftId}, JoinType: api.JoinTypeLeft, JoinStorage: api.JoinStorageTypeHashMap},
+			JoinStreamLeft: cfg.JoinStreamConfig{ID: joinStreamLeftId, Name: "JoinStreamLeft", IdService: operatorServiceId, IdSource: keyByJoinLLeftId, IdSources: []int{keyByJoinLLeftId, keyByJoinRLeftId}, JoinType: api.JoinTypeLeft, JoinStorage: &cfg.JoinStorageGroup{HashMap: &cfg.HashMapJoinStorageConfig{}}, Ttl: 3600000},
 			SinkJoinLeft:   cfg.SinkStreamConfig{ID: sinkJoinLeftId, Name: "SinkJoinLeft", IdService: operatorServiceId, IdSource: joinStreamLeftId, IdEndpoint: sinkEndpointJoinLeftId},
 
 			// Right join pipeline
@@ -623,7 +623,7 @@ func MakeConfig() *Config {
 			KeyByJoinLRight: cfg.KeyByStreamConfig{ID: keyByJoinLRightId, Name: "KeyByJoinLRight", IdService: operatorServiceId, IdSource: inputJoinLRightId, KeyType: "string", ValueType: "Message"},
 			InputJoinRRight: cfg.InputStreamConfig{ID: inputJoinRRightId, Name: "InputJoinRRight", IdService: operatorServiceId, IdEndpoint: endpointJoinRRightId, ValueType: "Message"},
 			KeyByJoinRRight: cfg.KeyByStreamConfig{ID: keyByJoinRRightId, Name: "KeyByJoinRRight", IdService: operatorServiceId, IdSource: inputJoinRRightId, KeyType: "string", ValueType: "Message"},
-			JoinStreamRight: cfg.JoinStreamConfig{ID: joinStreamRightId, Name: "JoinStreamRight", IdService: operatorServiceId, IdSource: keyByJoinLRightId, IdSources: []int{keyByJoinLRightId, keyByJoinRRightId}, JoinType: api.JoinTypeRight, JoinStorage: api.JoinStorageTypeHashMap},
+			JoinStreamRight: cfg.JoinStreamConfig{ID: joinStreamRightId, Name: "JoinStreamRight", IdService: operatorServiceId, IdSource: keyByJoinLRightId, IdSources: []int{keyByJoinLRightId, keyByJoinRRightId}, JoinType: api.JoinTypeRight, JoinStorage: &cfg.JoinStorageGroup{HashMap: &cfg.HashMapJoinStorageConfig{}}, Ttl: 3600000},
 			SinkJoinRight:   cfg.SinkStreamConfig{ID: sinkJoinRightId, Name: "SinkJoinRight", IdService: operatorServiceId, IdSource: joinStreamRightId, IdEndpoint: sinkEndpointJoinRightId},
 
 			// Outer join pipeline
@@ -631,7 +631,7 @@ func MakeConfig() *Config {
 			KeyByJoinLOuter: cfg.KeyByStreamConfig{ID: keyByJoinLOuterId, Name: "KeyByJoinLOuter", IdService: operatorServiceId, IdSource: inputJoinLOuterId, KeyType: "string", ValueType: "Message"},
 			InputJoinROuter: cfg.InputStreamConfig{ID: inputJoinROuterId, Name: "InputJoinROuter", IdService: operatorServiceId, IdEndpoint: endpointJoinROuterId, ValueType: "Message"},
 			KeyByJoinROuter: cfg.KeyByStreamConfig{ID: keyByJoinROuterId, Name: "KeyByJoinROuter", IdService: operatorServiceId, IdSource: inputJoinROuterId, KeyType: "string", ValueType: "Message"},
-			JoinStreamOuter: cfg.JoinStreamConfig{ID: joinStreamOuterId, Name: "JoinStreamOuter", IdService: operatorServiceId, IdSource: keyByJoinLOuterId, IdSources: []int{keyByJoinLOuterId, keyByJoinROuterId}, JoinType: api.JoinTypeOuter, JoinStorage: api.JoinStorageTypeHashMap},
+			JoinStreamOuter: cfg.JoinStreamConfig{ID: joinStreamOuterId, Name: "JoinStreamOuter", IdService: operatorServiceId, IdSource: keyByJoinLOuterId, IdSources: []int{keyByJoinLOuterId, keyByJoinROuterId}, JoinType: api.JoinTypeOuter, JoinStorage: &cfg.JoinStorageGroup{HashMap: &cfg.HashMapJoinStorageConfig{}}, Ttl: 3600000},
 			SinkJoinOuter:   cfg.SinkStreamConfig{ID: sinkJoinOuterId, Name: "SinkJoinOuter", IdService: operatorServiceId, IdSource: joinStreamOuterId, IdEndpoint: sinkEndpointJoinOuterId},
 
 			// LocalSource pipeline (no-result path)
@@ -653,7 +653,7 @@ func MakeConfig() *Config {
 			KeyByMultiJoin2: cfg.KeyByStreamConfig{ID: keyByMultiJoin2Id, Name: "KeyByMultiJoin2", IdService: operatorServiceId, IdSource: inputMultiJoin2Id, KeyType: "string", ValueType: "Message"},
 			InputMultiJoin3: cfg.InputStreamConfig{ID: inputMultiJoin3Id, Name: "InputMultiJoin3", IdService: operatorServiceId, IdEndpoint: endpointMultiJoin3Id, ValueType: "Message"},
 			KeyByMultiJoin3: cfg.KeyByStreamConfig{ID: keyByMultiJoin3Id, Name: "KeyByMultiJoin3", IdService: operatorServiceId, IdSource: inputMultiJoin3Id, KeyType: "string", ValueType: "Message"},
-			MultiJoinStream: cfg.MultiJoinStreamConfig{ID: multiJoinStreamId, Name: "MultiJoinStream", IdService: operatorServiceId, IdSource: keyByMultiJoin1Id, IdSources: []int{keyByMultiJoin1Id, keyByMultiJoin2Id, keyByMultiJoin3Id}, JoinStorage: api.JoinStorageTypeHashMap},
+			MultiJoinStream: cfg.MultiJoinStreamConfig{ID: multiJoinStreamId, Name: "MultiJoinStream", IdService: operatorServiceId, IdSource: keyByMultiJoin1Id, IdSources: []int{keyByMultiJoin1Id, keyByMultiJoin2Id, keyByMultiJoin3Id}, JoinStorage: &cfg.JoinStorageGroup{HashMap: &cfg.HashMapJoinStorageConfig{}}, Ttl: 3600000},
 			SinkMultiJoin:   cfg.SinkStreamConfig{ID: sinkMultiJoinId, Name: "SinkMultiJoin", IdService: operatorServiceId, IdSource: multiJoinStreamId, IdEndpoint: sinkEndpointMultiJoinId},
 
 			// HttpResult pipeline (HTTP source hasResult=true path)

@@ -1082,6 +1082,56 @@ components:
         - RocksDB
         - Aerospike
 
+    HashMapJoinStorageSettings:
+      type: object
+      additionalProperties: false
+      properties: {}
+      x-go-type: struct{}
+
+    RocksDBJoinStorageSettings:
+      type: object
+      additionalProperties: false
+      properties:
+        path:
+          type: string
+          minLength: 1
+          description: Local directory for temporary join state.
+
+    AerospikeJoinStorageSettings:
+      type: object
+      additionalProperties: false
+      properties:
+        hosts:
+          type: string
+          minLength: 1
+        namespace:
+          type: string
+          minLength: 1
+        set:
+          type: string
+          minLength: 1
+        username:
+          type: string
+        password:
+          type: string
+        timeoutMs:
+          type: integer
+          minimum: 1
+
+    JoinStorageSettings:
+      type: object
+      description: Optional initial configuration for the selected join storage.
+      additionalProperties: false
+      minProperties: 1
+      maxProperties: 1
+      properties:
+        hashMap:
+          $ref: '#/components/schemas/HashMapJoinStorageSettings'
+        rocksdb:
+          $ref: '#/components/schemas/RocksDBJoinStorageSettings'
+        aerospike:
+          $ref: '#/components/schemas/AerospikeJoinStorageSettings'
+
     TransformationType:
       type: integer
       description: |
@@ -1107,7 +1157,8 @@ components:
         - `When` (17): a typed branch of a Case node
         - `SubStream` (18): a service-local callable entry whose source supplies results
         - `Query` (19): executes an endpoint operation and emits zero or more results; completion is internal EndRequest
-      enum: [ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 ]
+        - `Convert` (20): converts each element using the language type system without a user function
+      enum: [ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20 ]
       x-enum-varnames:
         - Undefined
         - Input
@@ -1129,6 +1180,7 @@ components:
         - When
         - SubStream
         - Query
+        - Convert
 
     JoinType:
       type: integer
@@ -1395,6 +1447,8 @@ components:
           $ref: '#/components/schemas/JoinType'
         joinStorage:
           $ref: '#/components/schemas/JoinStorageType'
+        joinStorageConfig:
+          $ref: '#/components/schemas/JoinStorageSettings'
         pattern:
           $ref: '#/components/schemas/ProcessPattern'
         xPos:
@@ -1485,11 +1539,12 @@ components:
           example: 2
         callSemantics:
           $ref: '#/components/schemas/CallSemantics'
-        async:
-          type: boolean
+        order:
+          type: integer
+          minimum: 1
           description: |
-            Value returned by the caller's `IsAsync`/`isAsync` method when
-            `callSemantics` is `FunctionCall`. Ignored for all other call semantics.
+            Dispatch order of an outgoing Split edge. Lower values are dispatched first.
+            Unordered edges follow ordered edges in graph declaration order.
         poolName:
           type: string
           description: |

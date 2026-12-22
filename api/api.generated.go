@@ -417,6 +417,7 @@ const (
 // Defines values for TransformationType.
 const (
 	TransformationTypeCase            TransformationType = 12
+	TransformationTypeConvert         TransformationType = 20
 	TransformationTypeCycleLink       TransformationType = 14
 	TransformationTypeDelay           TransformationType = 16
 	TransformationTypeError           TransformationType = 15
@@ -452,6 +453,16 @@ const (
 const (
 	Undefined UndefinedEnum = 0
 )
+
+// AerospikeJoinStorageSettings defines model for AerospikeJoinStorageSettings.
+type AerospikeJoinStorageSettings struct {
+	Hosts     *string `json:"hosts,omitempty"`
+	Namespace *string `json:"namespace,omitempty"`
+	Password  *string `json:"password,omitempty"`
+	Set       *string `json:"set,omitempty"`
+	TimeoutMs *int    `json:"timeoutMs,omitempty"`
+	Username  *string `json:"username,omitempty"`
+}
 
 // CallSemantics Delivery semantics for a stream link — controls how messages are passed between nodes.
 // - `Inherited` (1): use the service's `defaultCallSemantics`
@@ -1484,6 +1495,9 @@ type Endpoint struct {
 	// TracingEnabled Enables tracing for events admitted by this DataSource endpoint. The current
 	// reloadable value is evaluated for every inbound event. DataSink adapters ignore
 	// this flag and only propagate tracing already present in the message context.
+	// Temporal Activities do not support this flag: they inherit the tracing
+	// decision from their caller. For Temporal, this flag is only available
+	// on Workflow entrypoints.
 	TracingEnabled *bool `json:"tracingEnabled,omitempty"`
 
 	// WorkflowExecutionTimeout Temporal Workflow execution timeout in milliseconds; zero means SDK default.
@@ -1517,6 +1531,16 @@ type GrpcMethodType int
 
 // HTTPMethodType HTTP verb for an HTTP endpoint.
 type HTTPMethodType string
+
+// HashMapJoinStorageSettings defines model for HashMapJoinStorageSettings.
+type HashMapJoinStorageSettings = struct{}
+
+// JoinStorageSettings Optional initial configuration for the selected join storage.
+type JoinStorageSettings struct {
+	Aerospike *AerospikeJoinStorageSettings `json:"aerospike,omitempty"`
+	HashMap   *HashMapJoinStorageSettings   `json:"hashMap,omitempty"`
+	Rocksdb   *RocksDBJoinStorageSettings   `json:"rocksdb,omitempty"`
+}
 
 // JoinStorageType Storage backend used to hold join state while waiting for matching keys from both streams.
 type JoinStorageType int
@@ -1581,10 +1605,6 @@ type KubernetesWorkloadType string
 // Links carry data from the upstream node (`from`) to the downstream node (`to`)
 // according to the specified delivery semantics.
 type Link struct {
-	// Async Value returned by the caller's `IsAsync`/`isAsync` method when
-	// `callSemantics` is `FunctionCall`. Ignored for all other call semantics.
-	Async *bool `json:"async,omitempty"`
-
 	// CallSemantics Delivery semantics for a stream link — controls how messages are passed between nodes.
 	// - `Inherited` (1): use the service's `defaultCallSemantics`
 	// - `FunctionCall` (2): synchronous in-goroutine call; lowest latency, no buffering
@@ -1595,6 +1615,10 @@ type Link struct {
 
 	// From ID of the upstream (producer) stream node.
 	From int `json:"from"`
+
+	// Order Dispatch order of an outgoing Split edge. Lower values are dispatched first.
+	// Unordered edges follow ordered edges in graph declaration order.
+	Order *int `json:"order,omitempty"`
 
 	// PoolName Name of the worker pool to use when `callSemantics` is `TaskPool` or `PriorityTaskPool`.
 	// Must match a pool defined in `StreamApp.pools`.
@@ -1681,6 +1705,12 @@ type RabbitMQExchangeType string
 
 // RabbitMQQueueType RabbitMQ AMQP 1.0 queue kind; stream queues are outside this profile.
 type RabbitMQQueueType string
+
+// RocksDBJoinStorageSettings defines model for RocksDBJoinStorageSettings.
+type RocksDBJoinStorageSettings struct {
+	// Path Local directory for temporary join state.
+	Path *string `json:"path,omitempty"`
+}
 
 // ScheduleMissedRunPolicy Portable policy for a firing delayed while the scheduler process is running.
 type ScheduleMissedRunPolicy string
@@ -1827,6 +1857,9 @@ type Stream struct {
 	// JoinStorage Storage backend used to hold join state while waiting for matching keys from both streams.
 	JoinStorage *JoinStorageType `json:"joinStorage,omitempty"`
 
+	// JoinStorageConfig Optional initial configuration for the selected join storage.
+	JoinStorageConfig *JoinStorageSettings `json:"joinStorageConfig,omitempty"`
+
 	// JoinType Join semantics for Join and MultiJoin operators — controls which combinations of matching keys produce output.
 	JoinType *JoinType `json:"joinType,omitempty"`
 
@@ -1881,6 +1914,7 @@ type Stream struct {
 	// - `When` (17): a typed branch of a Case node
 	// - `SubStream` (18): a service-local callable entry whose source supplies results
 	// - `Query` (19): executes an endpoint operation and emits zero or more results; completion is internal EndRequest
+	// - `Convert` (20): converts each element using the language type system without a user function
 	Type TransformationType `json:"type"`
 
 	// ValueType Name of the output message type for this node (e.g. `OrderEvent`).
@@ -1960,6 +1994,7 @@ type TemporalExecutionType string
 // - `When` (17): a typed branch of a Case node
 // - `SubStream` (18): a service-local callable entry whose source supplies results
 // - `Query` (19): executes an endpoint operation and emits zero or more results; completion is internal EndRequest
+// - `Convert` (20): converts each element using the language type system without a user function
 type TransformationType int
 
 // Type A named data type used as a message type in the topology graph.

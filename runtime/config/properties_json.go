@@ -217,6 +217,15 @@ func (c FlatMapIterableStreamConfig) MarshalJSON() ([]byte, error) {
 	return EncodeConfigurationJSON(fields(c), c.Properties())
 }
 
+func (c *ConvertStreamConfig) UnmarshalJSON(data []byte) error {
+	type fields ConvertStreamConfig
+	return DecodeConfigurationJSON(data, (*fields)(c))
+}
+func (c ConvertStreamConfig) MarshalJSON() ([]byte, error) {
+	type fields ConvertStreamConfig
+	return EncodeConfigurationJSON(fields(c), c.Properties())
+}
+
 func (c *KeyByStreamConfig) UnmarshalJSON(data []byte) error {
 	type fields KeyByStreamConfig
 	return DecodeConfigurationJSON(data, (*fields)(c))

@@ -12,11 +12,13 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/gorundebug/servicelib/api"
+	"github.com/gorundebug/servicelib/runtime/config"
 	"github.com/gorundebug/servicelib/runtime/environment"
+	"github.com/gorundebug/servicelib/runtime/serde"
 )
 
-type JoinValueFunc func(values [][]interface{}) bool
+// On storage failure values are nil and the result is ignored.
+type JoinValueFunc func(values [][]interface{}, err error) bool
 
 type JoinStorage[K comparable] interface {
 	Storage
@@ -29,13 +31,18 @@ type JoinStorageConfig interface {
 	GetName() string
 }
 
-func MakeJoinStorage[K comparable](storageType api.JoinStorageType,
+func MakeJoinStorage[K comparable](storageGroup *config.JoinStorageGroup,
 	env environment.ServiceEnvironment,
-	cfg JoinStorageConfig) (JoinStorage[K], error) {
-	switch storageType {
-	case api.JoinStorageTypeHashMap:
+	cfg JoinStorageConfig, serializer func(int) serde.Serializer) (JoinStorage[K], error) {
+	if err := storageGroup.Validate(); err != nil {
+		return nil, err
+	}
+	switch storage := storageGroup.Get().(type) {
+	case *config.HashMapJoinStorageConfig:
 		return MakeHashMapJoinStorage[K](env, cfg)
+	case *config.RocksDBJoinStorageConfig, *config.AerospikeJoinStorageConfig:
+		return makeExternalJoinStorage[K](storage, env, cfg, serializer)
 	default:
-		return nil, fmt.Errorf("join storage type %d is not supported", storageType)
+		return nil, fmt.Errorf("join storage type %T is not supported", storage)
 	}
 }

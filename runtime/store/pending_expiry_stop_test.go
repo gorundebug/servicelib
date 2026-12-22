@@ -14,7 +14,7 @@ func TestAcceptedJoinExpirySurvivesStorageStop(t *testing.T) {
 	defer cancel()
 	var calls atomic.Int32
 	expired := make(chan int, 1)
-	s.JoinValue(ctx, "accepted", 0, 42, func(values [][]interface{}) bool {
+	s.JoinValue(ctx, "accepted", 0, 42, func(values [][]interface{}, _ error) bool {
 		if calls.Add(1) > 1 {
 			expired <- values[0][0].(int)
 		}
@@ -39,12 +39,12 @@ func TestAcceptedJoinExpirySurvivesStorageStop(t *testing.T) {
 }
 
 func TestStoppedJoinStoragePreservesCompletionAndReuse(t *testing.T) {
-	for _, ttl := range []time.Duration{0, time.Hour} {
+	for _, ttl := range []time.Duration{time.Minute, time.Hour} {
 		t.Run(ttl.String(), func(t *testing.T) {
 			s, _ := makeStorage(t, ttl, false)
 			defer s.Stop(context.Background())
 			calls := 0
-			callback := func(values [][]interface{}) bool {
+			callback := func(values [][]interface{}, _ error) bool {
 				calls++
 				if values[0][0].(int) != 10 {
 					t.Fatal("first input lost")
@@ -80,7 +80,7 @@ func TestConfiguredJoinTTLSurvivesStopWithoutExternalOwner(t *testing.T) {
 	expired := make(chan int, 1)
 	func() {
 		s, _ := makeStorage(t, 100*time.Millisecond, false)
-		s.JoinValue(context.Background(), "accepted", 0, 42, func(values [][]interface{}) bool {
+		s.JoinValue(context.Background(), "accepted", 0, 42, func(values [][]interface{}, _ error) bool {
 			if calls.Add(1) > 1 {
 				expired <- values[0][0].(int)
 			}

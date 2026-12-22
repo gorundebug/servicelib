@@ -61,6 +61,7 @@ const (
 var streamIconMap = map[api.TransformationType]string{
 	api.TransformationTypeInput:           mdiDatabaseArrowRight,
 	api.TransformationTypeMap:             mdiArrowLeftRight,
+	api.TransformationTypeConvert:         mdiArrowLeftRight,
 	api.TransformationTypeFilter:          mdiFilter,
 	api.TransformationTypeJoin:            mdiCallMerge,
 	api.TransformationTypeMultiJoin:       mdiCallMerge,

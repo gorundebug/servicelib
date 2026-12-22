@@ -8,13 +8,13 @@ import (
 )
 
 func TestJoinConcurrentCompletionDoesNotDiscardWaitingValues(t *testing.T) {
-	s, _ := makeStorage(t, 0, false)
+	s, _ := makeStorage(t, time.Hour, false)
 	defer s.Stop(context.Background())
 	entered, release := make(chan struct{}), make(chan struct{})
 	var workers sync.WaitGroup
 	var mu sync.Mutex
 	observed := make(map[int]int)
-	callback := func(values [][]interface{}) bool {
+	callback := func(values [][]interface{}, _ error) bool {
 		value := values[0][0].(int)
 		if value == 0 {
 			close(entered)
@@ -53,11 +53,11 @@ func TestJoinConcurrentCompletionDoesNotDiscardWaitingValues(t *testing.T) {
 }
 
 func TestJoinIndependentKeyProgressesWhileCallbackWaits(t *testing.T) {
-	s, _ := makeStorage(t, 0, false)
+	s, _ := makeStorage(t, time.Hour, false)
 	defer s.Stop(context.Background())
 	entered, release, finished := make(chan struct{}), make(chan struct{}), make(chan struct{})
 	go func() {
-		s.JoinValue(context.Background(), "first", 0, 1, func(_ [][]interface{}) bool {
+		s.JoinValue(context.Background(), "first", 0, 1, func(_ [][]interface{}, _ error) bool {
 			close(entered)
 			<-release
 			return true
@@ -67,7 +67,7 @@ func TestJoinIndependentKeyProgressesWhileCallbackWaits(t *testing.T) {
 	<-entered
 	second := make(chan struct{})
 	go func() {
-		s.JoinValue(context.Background(), "second", 0, 2, func(_ [][]interface{}) bool { return true })
+		s.JoinValue(context.Background(), "second", 0, 2, func(_ [][]interface{}, _ error) bool { return true })
 		close(second)
 	}()
 	var blocked bool

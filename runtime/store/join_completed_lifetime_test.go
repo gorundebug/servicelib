@@ -21,7 +21,7 @@ func TestCompletedJoinCancelsItsPendingExpiry(t *testing.T) {
 				ctx, cancel = context.WithTimeout(ctx, time.Hour)
 				defer cancel()
 			}
-			s.JoinValue(ctx, "pending", 0, "first", func(_ [][]interface{}) bool { return false })
+			s.JoinValue(ctx, "pending", 0, "first", func(_ [][]interface{}, _ error) bool { return false })
 			s.rotateLock.RLock()
 			s.lock.RLock()
 			original := s.storage1["pending"]
@@ -30,7 +30,7 @@ func TestCompletedJoinCancelsItsPendingExpiry(t *testing.T) {
 			if original == nil || original.stopAfterFunc == nil {
 				t.Fatal("test requires an armed pending expiry")
 			}
-			s.JoinValue(ctx, "pending", 1, "second", func(values [][]interface{}) bool {
+			s.JoinValue(ctx, "pending", 1, "second", func(values [][]interface{}, _ error) bool {
 				if len(values) != 2 || len(values[0]) != 1 || len(values[1]) != 1 {
 					t.Errorf("wrong join inputs: %v", values)
 				}

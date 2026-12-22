@@ -132,21 +132,16 @@ func makeStorage(t *testing.T, ttl time.Duration, renewTTL bool) (*HashMapJoinSt
 		t.Fatalf("Start: %v", err)
 	}
 	s := storage.(*HashMapJoinStorage[string])
+	t.Cleanup(func() { s.Stop(context.Background()) })
 	return s, m.gauge
 }
 
 // ---------- construction tests ----------
 
-func TestMakeHashMapJoinStorage_NoTTL(t *testing.T) {
-	s, _ := makeStorage(t, 0, false)
-	if s.storage1 == nil {
-		t.Fatal("storage1 must be initialised")
-	}
-	if s.storage2 != nil {
-		t.Fatal("storage2 must be nil when TTL=0")
-	}
-	if s.timer != nil {
-		t.Fatal("timer must be nil when TTL=0")
+func TestMakeHashMapJoinStorage_RejectsZeroTTL(t *testing.T) {
+	_, err := MakeHashMapJoinStorage[string](newMockEnv("test-service", newMockMetrics()), &mockJoinStorageConfig{name: "join", ttl: 0})
+	if err == nil {
+		t.Fatal("zero TTL must fail initialization")
 	}
 }
 
@@ -166,7 +161,7 @@ func TestMakeHashMapJoinStorage_WithTTL(t *testing.T) {
 func TestStart_ReturnsNil(t *testing.T) {
 	m := newMockMetrics()
 	env := newMockEnv("test-service", m)
-	cfg := &mockJoinStorageConfig{name: "test-join", ttl: 0, renewTTL: false}
+	cfg := &mockJoinStorageConfig{name: "test-join", ttl: time.Hour, renewTTL: false}
 	storage, err := MakeHashMapJoinStorage[string](env, cfg)
 	if err != nil {
 		t.Fatalf("MakeHashMapJoinStorage: %v", err)
@@ -176,9 +171,12 @@ func TestStart_ReturnsNil(t *testing.T) {
 	}
 }
 
-func TestStop_NoTimer(t *testing.T) {
-	s, _ := makeStorage(t, 0, false)
-	s.Stop(context.Background()) // must not panic
+func TestStop_BeforeStart(t *testing.T) {
+	storage, err := MakeHashMapJoinStorage[string](newMockEnv("test-service", newMockMetrics()), &mockJoinStorageConfig{name: "join", ttl: time.Hour})
+	if err != nil {
+		t.Fatal(err)
+	}
+	storage.Stop(context.Background())
 }
 
 func TestStop_WithTimer(t *testing.T) {
@@ -186,15 +184,15 @@ func TestStop_WithTimer(t *testing.T) {
 	s.Stop(context.Background()) // must not panic and should stop the timer
 }
 
-// ---------- JoinValue (TTL=0) tests ----------
+// ---------- JoinValue (long TTL) tests ----------
 
-// TestJoinValue_NoTTL_CallbackReceivesValue verifies that the callback is called
+// TestJoinValue_LongTTL_CallbackReceivesValue verifies that the callback is called
 // and receives the value passed to JoinValue.
-func TestJoinValue_NoTTL_CallbackReceivesValue(t *testing.T) {
-	s, _ := makeStorage(t, 0, false)
+func TestJoinValue_LongTTL_CallbackReceivesValue(t *testing.T) {
+	s, _ := makeStorage(t, time.Hour, false)
 
 	called := false
-	s.JoinValue(context.Background(), "k1", 0, "hello", func(values [][]interface{}) bool {
+	s.JoinValue(context.Background(), "k1", 0, "hello", func(values [][]interface{}, _ error) bool {
 		called = true
 		if len(values) < 1 || len(values[0]) != 1 || values[0][0] != "hello" {
 			t.Errorf("unexpected values: %v", values)
@@ -207,12 +205,12 @@ func TestJoinValue_NoTTL_CallbackReceivesValue(t *testing.T) {
 	}
 }
 
-// TestJoinValue_NoTTL_CallbackTrue_RemovesItem verifies that when the callback
+// TestJoinValue_LongTTL_CallbackTrue_RemovesItem verifies that when the callback
 // returns true the item is deleted from storage and the gauge is decremented.
-func TestJoinValue_NoTTL_CallbackTrue_RemovesItem(t *testing.T) {
-	s, gauge := makeStorage(t, 0, false)
+func TestJoinValue_LongTTL_CallbackTrue_RemovesItem(t *testing.T) {
+	s, gauge := makeStorage(t, time.Hour, false)
 
-	s.JoinValue(context.Background(), "k1", 0, 42, func(values [][]interface{}) bool {
+	s.JoinValue(context.Background(), "k1", 0, 42, func(values [][]interface{}, _ error) bool {
 		return true
 	})
 
@@ -224,12 +222,12 @@ func TestJoinValue_NoTTL_CallbackTrue_RemovesItem(t *testing.T) {
 	}
 }
 
-// TestJoinValue_NoTTL_CallbackFalse_ItemPersists verifies that when the callback
+// TestJoinValue_LongTTL_CallbackFalse_ItemPersists verifies that when the callback
 // returns false the item remains in storage.
-func TestJoinValue_NoTTL_CallbackFalse_ItemPersists(t *testing.T) {
-	s, gauge := makeStorage(t, 0, false)
+func TestJoinValue_LongTTL_CallbackFalse_ItemPersists(t *testing.T) {
+	s, gauge := makeStorage(t, time.Hour, false)
 
-	s.JoinValue(context.Background(), "k1", 0, "v", func(values [][]interface{}) bool {
+	s.JoinValue(context.Background(), "k1", 0, "v", func(values [][]interface{}, _ error) bool {
 		return false
 	})
 
@@ -241,67 +239,67 @@ func TestJoinValue_NoTTL_CallbackFalse_ItemPersists(t *testing.T) {
 	}
 }
 
-// TestJoinValue_NoTTL_GaugeIncrementedOnFirstInsert verifies that the gauge is
+// TestJoinValue_LongTTL_GaugeIncrementedOnFirstInsert verifies that the gauge is
 // incremented only when a key is first inserted, not on subsequent calls.
-// A zero deadline means no expiry: later values share the same live item.
-func TestJoinValue_NoTTL_GaugeIncrementedOnFirstInsert(t *testing.T) {
-	s, gauge := makeStorage(t, 0, false)
+// Later values admitted before the deadline share the same live item.
+func TestJoinValue_LongTTL_GaugeIncrementedOnFirstInsert(t *testing.T) {
+	s, gauge := makeStorage(t, time.Hour, false)
 
 	// First call: key is new → gauge goes to 1.
-	s.JoinValue(context.Background(), "k1", 0, "a", func(values [][]interface{}) bool { return false })
+	s.JoinValue(context.Background(), "k1", 0, "a", func(values [][]interface{}, _ error) bool { return false })
 	if gauge.Value() != 1 {
 		t.Fatalf("expected gauge=1 after first insert, got %d", gauge.Value())
 	}
 
 	// Second call must preserve the existing value, not just the gauge.
-	s.JoinValue(context.Background(), "k1", 0, "b", func(values [][]interface{}) bool { return false })
+	s.JoinValue(context.Background(), "k1", 0, "b", func(values [][]interface{}, _ error) bool { return false })
 	if gauge.Value() != 1 {
 		t.Fatalf("expected gauge still=1 after second call, got %d", gauge.Value())
 	}
-	s.JoinValue(context.Background(), "k1", 1, "c", func(values [][]interface{}) bool {
+	s.JoinValue(context.Background(), "k1", 1, "c", func(values [][]interface{}, _ error) bool {
 		if len(values) != 2 || len(values[0]) != 2 || values[0][0] != "a" || values[0][1] != "b" || len(values[1]) != 1 || values[1][0] != "c" {
-			t.Errorf("zero TTL lost or reordered accepted values: %v", values)
+			t.Errorf("positive TTL lost or reordered accepted values: %v", values)
 		}
 		return true
 	})
 }
 
-// TestJoinValue_NoTTL_MultipleKeys_GaugeTracksAll verifies the gauge counts
+// TestJoinValue_LongTTL_MultipleKeys_GaugeTracksAll verifies the gauge counts
 // distinct keys independently.
-func TestJoinValue_NoTTL_MultipleKeys_GaugeTracksAll(t *testing.T) {
-	s, gauge := makeStorage(t, 0, false)
+func TestJoinValue_LongTTL_MultipleKeys_GaugeTracksAll(t *testing.T) {
+	s, gauge := makeStorage(t, time.Hour, false)
 
 	for _, key := range []string{"a", "b", "c"} {
-		s.JoinValue(context.Background(), key, 0, 1, func(values [][]interface{}) bool { return false })
+		s.JoinValue(context.Background(), key, 0, 1, func(values [][]interface{}, _ error) bool { return false })
 	}
 	if gauge.Value() != 3 {
 		t.Fatalf("expected gauge=3 for 3 distinct keys, got %d", gauge.Value())
 	}
 }
 
-// TestJoinValue_NoTTL_CallbackTrue_DecrementsThenNextInsertsIncrement verifies
+// TestJoinValue_LongTTL_CallbackTrue_DecrementsThenNextInsertsIncrement verifies
 // that after an item is removed (callback=true) a subsequent call for the same
 // key starts fresh and increments the gauge again.
-func TestJoinValue_NoTTL_CallbackTrue_DecrementsThenNextInsertsIncrement(t *testing.T) {
-	s, gauge := makeStorage(t, 0, false)
+func TestJoinValue_LongTTL_CallbackTrue_DecrementsThenNextInsertsIncrement(t *testing.T) {
+	s, gauge := makeStorage(t, time.Hour, false)
 
-	s.JoinValue(context.Background(), "k1", 0, "v1", func(values [][]interface{}) bool { return true })
+	s.JoinValue(context.Background(), "k1", 0, "v1", func(values [][]interface{}, _ error) bool { return true })
 	if gauge.Value() != 0 {
 		t.Fatalf("gauge should be 0 after completion, got %d", gauge.Value())
 	}
 
-	s.JoinValue(context.Background(), "k1", 0, "v2", func(values [][]interface{}) bool { return false })
+	s.JoinValue(context.Background(), "k1", 0, "v2", func(values [][]interface{}, _ error) bool { return false })
 	if gauge.Value() != 1 {
 		t.Fatalf("gauge should be 1 after re-insert, got %d", gauge.Value())
 	}
 }
 
-// TestJoinValue_NoTTL_IndexOne verifies that JoinValue with index=1 works
+// TestJoinValue_LongTTL_IndexOne verifies that JoinValue with index=1 works
 // (values slice has two slots: [nil, [value]]).
-func TestJoinValue_NoTTL_IndexOne(t *testing.T) {
-	s, _ := makeStorage(t, 0, false)
+func TestJoinValue_LongTTL_IndexOne(t *testing.T) {
+	s, _ := makeStorage(t, time.Hour, false)
 
-	s.JoinValue(context.Background(), "k1", 1, "v", func(values [][]interface{}) bool {
+	s.JoinValue(context.Background(), "k1", 1, "v", func(values [][]interface{}, _ error) bool {
 		if len(values) < 2 {
 			t.Errorf("expected at least 2 slots, got %d", len(values))
 		} else if len(values[1]) != 1 || values[1][0] != "v" {
@@ -311,12 +309,12 @@ func TestJoinValue_NoTTL_IndexOne(t *testing.T) {
 	})
 }
 
-// TestJoinValue_NoTTL_IndexGreaterThanOne verifies that MultiJoin can create
+// TestJoinValue_LongTTL_IndexGreaterThanOne verifies that MultiJoin can create
 // storage from any input, including its third and later right-hand streams.
-func TestJoinValue_NoTTL_IndexGreaterThanOne(t *testing.T) {
-	s, _ := makeStorage(t, 0, false)
+func TestJoinValue_LongTTL_IndexGreaterThanOne(t *testing.T) {
+	s, _ := makeStorage(t, time.Hour, false)
 
-	s.JoinValue(context.Background(), "k1", 2, "v", func(values [][]interface{}) bool {
+	s.JoinValue(context.Background(), "k1", 2, "v", func(values [][]interface{}, _ error) bool {
 		if len(values) != 3 {
 			t.Fatalf("expected three value slots, got %d", len(values))
 		}
@@ -327,10 +325,10 @@ func TestJoinValue_NoTTL_IndexGreaterThanOne(t *testing.T) {
 	})
 }
 
-// TestJoinValue_NoTTL_Concurrent_NoPanic verifies that concurrent JoinValue
+// TestJoinValue_LongTTL_Concurrent_NoPanic verifies that concurrent JoinValue
 // calls do not panic or produce data races.
-func TestJoinValue_NoTTL_Concurrent_NoPanic(t *testing.T) {
-	s, _ := makeStorage(t, 0, false)
+func TestJoinValue_LongTTL_Concurrent_NoPanic(t *testing.T) {
+	s, _ := makeStorage(t, time.Hour, false)
 
 	const goroutines = 100
 	var wg sync.WaitGroup
@@ -338,7 +336,7 @@ func TestJoinValue_NoTTL_Concurrent_NoPanic(t *testing.T) {
 	for i := 0; i < goroutines; i++ {
 		go func() {
 			defer wg.Done()
-			s.JoinValue(context.Background(), "shared", 0, 1, func(values [][]interface{}) bool {
+			s.JoinValue(context.Background(), "shared", 0, 1, func(values [][]interface{}, _ error) bool {
 				return false
 			})
 		}()
@@ -346,10 +344,10 @@ func TestJoinValue_NoTTL_Concurrent_NoPanic(t *testing.T) {
 	wg.Wait()
 }
 
-// TestJoinValue_NoTTL_Concurrent_MultipleKeys verifies concurrent writes to
+// TestJoinValue_LongTTL_Concurrent_MultipleKeys verifies concurrent writes to
 // different keys are all recorded independently.
-func TestJoinValue_NoTTL_Concurrent_MultipleKeys(t *testing.T) {
-	s, gauge := makeStorage(t, 0, false)
+func TestJoinValue_LongTTL_Concurrent_MultipleKeys(t *testing.T) {
+	s, gauge := makeStorage(t, time.Hour, false)
 
 	const keys = 50
 	var wg sync.WaitGroup
@@ -358,7 +356,7 @@ func TestJoinValue_NoTTL_Concurrent_MultipleKeys(t *testing.T) {
 		key := string(rune('A' + i))
 		go func(k string) {
 			defer wg.Done()
-			s.JoinValue(context.Background(), k, 0, 1, func(values [][]interface{}) bool { return false })
+			s.JoinValue(context.Background(), k, 0, 1, func(values [][]interface{}, _ error) bool { return false })
 		}(key)
 	}
 	wg.Wait()
@@ -368,23 +366,23 @@ func TestJoinValue_NoTTL_Concurrent_MultipleKeys(t *testing.T) {
 	}
 }
 
-// TestJoinValue_NoTTL_ProcessedFlag_NoReprocess verifies that after an item is
+// TestJoinValue_LongTTL_ProcessedFlag_NoReprocess verifies that after an item is
 // processed and deleted, the next JoinValue call creates a fresh item and
 // invokes f again.
-func TestJoinValue_NoTTL_ProcessedFlag_NoReprocess(t *testing.T) {
-	s, _ := makeStorage(t, 0, false)
+func TestJoinValue_LongTTL_ProcessedFlag_NoReprocess(t *testing.T) {
+	s, _ := makeStorage(t, time.Hour, false)
 
 	callCount := atomic.Int32{}
 
 	// First call: f returns true → item is deleted from storage.
-	s.JoinValue(context.Background(), "k1", 0, "v1", func(values [][]interface{}) bool {
+	s.JoinValue(context.Background(), "k1", 0, "v1", func(values [][]interface{}, _ error) bool {
 		callCount.Add(1)
 		return true
 	})
 
 	// Second call: previous item was deleted, so a fresh item is created and f
 	// is invoked again.
-	s.JoinValue(context.Background(), "k1", 0, "v2", func(values [][]interface{}) bool {
+	s.JoinValue(context.Background(), "k1", 0, "v2", func(values [][]interface{}, _ error) bool {
 		callCount.Add(1)
 		return true
 	})
@@ -447,7 +445,7 @@ func TestJoinValue_WithTTL_CallbackInvoked(t *testing.T) {
 	defer s.Stop(context.Background())
 
 	called := false
-	s.JoinValue(context.Background(), "k1", 0, "val", func(values [][]interface{}) bool {
+	s.JoinValue(context.Background(), "k1", 0, "val", func(values [][]interface{}, _ error) bool {
 		called = true
 		if len(values) == 0 || len(values[0]) == 0 || values[0][0] != "val" {
 			t.Errorf("unexpected values: %v", values)
@@ -469,7 +467,7 @@ func TestJoinValue_WithTTL_CallbackFalse_Persists(t *testing.T) {
 	s, gauge := makeStorage(t, time.Hour, false)
 	defer s.Stop(context.Background())
 
-	s.JoinValue(context.Background(), "k1", 0, "v", func(values [][]interface{}) bool {
+	s.JoinValue(context.Background(), "k1", 0, "v", func(values [][]interface{}, _ error) bool {
 		return false
 	})
 
@@ -486,7 +484,7 @@ func TestJoinValue_WithTTL_MultipleKeys_CallbacksInvoked(t *testing.T) {
 
 	for _, k := range []string{"a", "b", "c"} {
 		called := false
-		s.JoinValue(context.Background(), k, 0, 1, func(values [][]interface{}) bool {
+		s.JoinValue(context.Background(), k, 0, 1, func(values [][]interface{}, _ error) bool {
 			called = true
 			return false
 		})
@@ -504,7 +502,7 @@ func TestJoinValue_RenewTTL_ExecutesRenewalPath(t *testing.T) {
 	defer s.Stop(context.Background())
 
 	called := false
-	s.JoinValue(context.Background(), "k1", 0, "v", func(values [][]interface{}) bool {
+	s.JoinValue(context.Background(), "k1", 0, "v", func(values [][]interface{}, _ error) bool {
 		called = true
 		return false // trigger renewTTL branch
 	})
@@ -543,7 +541,7 @@ func TestJoinValue_ItemFoundInStorage2(t *testing.T) {
 	// (covering lines 88-93), then after it expires a new item is created and
 	// the callback is invoked.
 	called := false
-	s.JoinValue(context.Background(), "k2", 0, "val", func(values [][]interface{}) bool {
+	s.JoinValue(context.Background(), "k2", 0, "val", func(values [][]interface{}, _ error) bool {
 		called = true
 		return true
 	})
@@ -569,7 +567,7 @@ func TestJoinValue_WriteRace_ConcurrentInsert_CoversLine107(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			<-start
-			s.JoinValue(context.Background(), "race", 0, 1, func(values [][]interface{}) bool {
+			s.JoinValue(context.Background(), "race", 0, 1, func(values [][]interface{}, _ error) bool {
 				return false
 			})
 		}()
@@ -582,7 +580,7 @@ func TestJoinValue_WriteRace_ConcurrentInsert_CoversLine107(t *testing.T) {
 
 // TestJoinValue_ExpiredContext_CallbackInvokedImmediately verifies that when the
 // context deadline has already passed, f is called immediately regardless of the
-// config TTL (the item gets a zero deadline, so IsZero() bypasses the deadline check).
+// configured TTL, supplying an error without retaining the value.
 func TestJoinValue_ExpiredContext_CallbackInvokedImmediately(t *testing.T) {
 	s, _ := makeStorage(t, time.Hour, false)
 	defer s.Stop(context.Background())
@@ -591,8 +589,11 @@ func TestJoinValue_ExpiredContext_CallbackInvokedImmediately(t *testing.T) {
 	defer cancel()
 
 	called := false
-	s.JoinValue(ctx, "k1", 0, "val", func(values [][]interface{}) bool {
+	s.JoinValue(ctx, "k1", 0, "val", func(values [][]interface{}, err error) bool {
 		called = true
+		if err == nil || len(values) != 0 {
+			t.Errorf("expected empty groups and error, got %v, %v", values, err)
+		}
 		return true
 	})
 
@@ -612,7 +613,7 @@ func TestJoinValue_ContextDeadline_UsedInsteadOfConfigTTL(t *testing.T) {
 	ctx, cancel := context.WithDeadline(context.Background(), ctxDeadline)
 	defer cancel()
 
-	s.JoinValue(ctx, "k1", 0, "v", func(values [][]interface{}) bool { return false })
+	s.JoinValue(ctx, "k1", 0, "v", func(values [][]interface{}, _ error) bool { return false })
 
 	s.lock.RLock()
 	item := s.storage1["k1"]
@@ -644,7 +645,7 @@ func TestJoinValueRetainsUnexpiredStoredItem(t *testing.T) {
 	s.rotateLock.RUnlock()
 
 	called := false
-	s.JoinValue(context.Background(), "k_r85", 0, "v", func(values [][]interface{}) bool {
+	s.JoinValue(context.Background(), "k_r85", 0, "v", func(values [][]interface{}, _ error) bool {
 		called = true
 		if len(values) != 1 || len(values[0]) != 2 || values[0][0] != "seed" || values[0][1] != "v" {
 			t.Errorf("unexpired values were replaced or reordered: %v", values)

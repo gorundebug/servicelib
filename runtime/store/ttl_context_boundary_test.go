@@ -14,7 +14,7 @@ func TestJoinRenewalPreservesContextCancellation(t *testing.T) {
 	defer cancel()
 	var calls atomic.Int32
 	expired := make(chan struct{}, 1)
-	callback := func(values [][]interface{}) bool {
+	callback := func(values [][]interface{}, _ error) bool {
 		if calls.Add(1) == 3 {
 			expired <- struct{}{}
 		}

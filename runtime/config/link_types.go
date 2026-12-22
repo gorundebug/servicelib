@@ -17,9 +17,7 @@ type CallSemanticsConfig interface {
 	GetType() api.CallSemantics
 }
 
-type FunctionCallSemanticsConfig struct {
-	Async bool `yaml:"async" mapstructure:"async" json:"async"`
-}
+type FunctionCallSemanticsConfig struct{}
 
 func (f *FunctionCallSemanticsConfig) GetType() api.CallSemantics {
 	return api.CallSemanticsFunctionCall
@@ -94,6 +92,7 @@ func (g *CallSemanticsGroup) Validate() error {
 type LinkConfig struct {
 	From           int                 `yaml:"from" mapstructure:"from" json:"from"`
 	To             int                 `yaml:"to" mapstructure:"to" json:"to"`
+	Order          int                 `yaml:"order,omitempty" mapstructure:"order" json:"order,omitempty"`
 	CallSemantics  *CallSemanticsGroup `yaml:"callSemantics,omitempty" mapstructure:"callSemantics" json:"callSemantics"`
 	PropertyHolder `yaml:"-" mapstructure:"-" json:"-"`
 }
@@ -106,6 +105,9 @@ func (l *LinkConfig) GetCallSemantics() CallSemanticsConfig {
 }
 
 func (l *LinkConfig) Validate() error {
+	if l.Order < 0 {
+		return fmt.Errorf("link From: %d, To: %d has a negative order", l.From, l.To)
+	}
 	if l.CallSemantics == nil {
 		return nil
 	}

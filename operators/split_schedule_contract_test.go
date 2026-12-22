@@ -17,7 +17,6 @@ type scheduleContractCaller struct {
 	call     func(context.Context, int)
 }
 
-func (c *scheduleContractCaller) IsAsync() bool { return c.parallel }
 func (c *scheduleContractCaller) Consume(ctx context.Context, value int) {
 	if c.parallel {
 		c.app.RunParallel(ctx, func() { c.call(ctx, value) })
@@ -28,9 +27,11 @@ func (c *scheduleContractCaller) Consume(ctx context.Context, value int) {
 
 // Build only checks that the consumer is present; all callback observation goes
 // through the injected callers, not through a mock consumer implementation.
-type scheduleContractConsumer struct{ runtime.TypedStreamConsumer[int] }
+type scheduleContractConsumer struct {
+	runtime.TypedStreamConsumer[int]
+}
 
-func TestSplitSchedulesParallelBeforeWaitingForDirectBranch(t *testing.T) {
+func TestSplitRespectsExplicitDispatchOrder(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
 	var app runtime.ServiceApp
@@ -67,8 +68,8 @@ func TestSplitSchedulesParallelBeforeWaitingForDirectBranch(t *testing.T) {
 		}
 	}}
 	split := &SplitStream[int]{links: []*SplitLink[int]{
-		{index: 0, caller: direct, consumer: &scheduleContractConsumer{}},
-		{index: 1, caller: parallel, consumer: &scheduleContractConsumer{}},
+		{index: 0, order: 2, caller: direct, consumer: &scheduleContractConsumer{}},
+		{index: 1, order: 1, caller: parallel, consumer: &scheduleContractConsumer{}},
 	}}
 	if err := split.Build(); err != nil {
 		t.Fatal(err)

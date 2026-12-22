@@ -37,14 +37,17 @@ func (f FlatMapHandler[T, R]) FlatMap(ctx context.Context, s runtime.Stream, v T
 	f(ctx, s, v, c)
 }
 
+// JoinFunction receives a nil error on ordinary evaluation and TTL expiry.
+// On a storage failure, the key and error are supplied with empty values; the
+// returned completion flag is ignored. The collector remains available.
 type JoinFunction[K comparable, T1, T2, R any] interface {
-	Join(context.Context, runtime.Stream, K, []T1, []T2, runtime.Collect[R]) bool
+	Join(context.Context, runtime.Stream, K, []T1, []T2, runtime.Collect[R], error) bool
 }
 
-type JoinHandler[K comparable, T1, T2, R any] func(context.Context, runtime.Stream, K, []T1, []T2, runtime.Collect[R]) bool
+type JoinHandler[K comparable, T1, T2, R any] func(context.Context, runtime.Stream, K, []T1, []T2, runtime.Collect[R], error) bool
 
-func (f JoinHandler[K, T1, T2, R]) Join(ctx context.Context, s runtime.Stream, k K, l []T1, r []T2, c runtime.Collect[R]) bool {
-	return f(ctx, s, k, l, r, c)
+func (f JoinHandler[K, T1, T2, R]) Join(ctx context.Context, s runtime.Stream, k K, l []T1, r []T2, c runtime.Collect[R], err error) bool {
+	return f(ctx, s, k, l, r, c, err)
 }
 
 type KeyByFunction[T any, K comparable, V any] interface {
@@ -67,14 +70,15 @@ func (f MapHandler[T, R]) Map(ctx context.Context, s runtime.Stream, v T, c runt
 	f(ctx, s, v, c)
 }
 
+// MultiJoinFunction has the same storage-error contract as JoinFunction.
 type MultiJoinFunction[K comparable, T, R any] interface {
-	MultiJoin(context.Context, runtime.Stream, K, [][]interface{}, runtime.Collect[R]) bool
+	MultiJoin(context.Context, runtime.Stream, K, [][]interface{}, runtime.Collect[R], error) bool
 }
 
-type MultiJoinHandler[K comparable, T, R any] func(context.Context, runtime.Stream, K, [][]interface{}, runtime.Collect[R]) bool
+type MultiJoinHandler[K comparable, T, R any] func(context.Context, runtime.Stream, K, [][]interface{}, runtime.Collect[R], error) bool
 
-func (f MultiJoinHandler[K, T, R]) MultiJoin(ctx context.Context, s runtime.Stream, k K, v [][]interface{}, c runtime.Collect[R]) bool {
-	return f(ctx, s, k, v, c)
+func (f MultiJoinHandler[K, T, R]) MultiJoin(ctx context.Context, s runtime.Stream, k K, v [][]interface{}, c runtime.Collect[R], err error) bool {
+	return f(ctx, s, k, v, c, err)
 }
 
 type ProcessFunction[T, R, E any] interface {

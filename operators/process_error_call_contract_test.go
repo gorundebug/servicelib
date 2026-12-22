@@ -33,22 +33,30 @@ func (e *processErrorEnvironment) RunParallel(_ context.Context, fn func()) {
 	}()
 }
 
-type processFailureValue struct { item int; identity *int }
-type processFailureResult struct { ctx context.Context; value processFailureValue }
+type processFailureValue struct {
+	item     int
+	identity *int
+}
+type processFailureResult struct {
+	ctx   context.Context
+	value processFailureValue
+}
 
 func TestProcessErrorLinkCallContract(t *testing.T) {
-	for mode := 0; mode < 3; mode++ {
+	for mode := 0; mode < 2; mode++ {
 		for _, cancelled := range []bool{false, true} {
 			t.Run(fmt.Sprintf("mode_%d_cancel_%t", mode, cancelled), func(t *testing.T) {
 				inputCfg := &config.InputStreamConfig{ID: 1, Name: "Root", IdService: 1}
 				processCfg := &config.ProcessStreamConfig{ID: 2, Name: "Process", IdSource: 1, IdService: 1}
 				successCfg := &config.MapStreamConfig{ID: 3, Name: "Success", IdSource: 2, IdService: 1}
 				failureCfg := &config.MapStreamConfig{ID: 4, Name: "Failure", IdSource: -2, IdService: 1}
-				semantics := &config.CallSemanticsGroup{FunctionCall: &config.FunctionCallSemanticsConfig{Async: mode == 1}}
-				if mode == 2 { semantics = &config.CallSemanticsGroup{ParallelCall: &config.ParallelCallSemanticsConfig{}} }
+				semantics := &config.CallSemanticsGroup{FunctionCall: &config.FunctionCallSemanticsConfig{}}
+				if mode == 1 {
+					semantics = &config.CallSemanticsGroup{ParallelCall: &config.ParallelCallSemanticsConfig{}}
+				}
 				cfg := &processErrorFixture{
 					transformSerdeConfig: transformSerdeConfig{streams: []config.StreamConfig{inputCfg, processCfg, successCfg, failureCfg}},
-					links: []*config.LinkConfig{{From: -2, To: 4, CallSemantics: semantics}},
+					links:                []*config.LinkConfig{{From: -2, To: 4, CallSemantics: semantics}},
 				}
 				rc, err := config.NewRuntimeConfig(cfg)
 				require.NoError(t, err)
@@ -88,23 +96,42 @@ func TestProcessErrorLinkCallContract(t *testing.T) {
 				require.NoError(t, err)
 				returned := make(chan struct{})
 				go func() { input.Consume(ctx, 7); close(returned) }()
-				select { case <-entered: case <-time.After(5*time.Second): t.Fatal("error handler did not start") }
-				if mode == 2 {
-					select { case <-returned: case <-time.After(5*time.Second): t.Fatal("parallel error link held caller") }
+				select {
+				case <-entered:
+				case <-time.After(5 * time.Second):
+					t.Fatal("error handler did not start")
+				}
+				if mode == 1 {
+					select {
+					case <-returned:
+					case <-time.After(5 * time.Second):
+						t.Fatal("parallel error link held caller")
+					}
 				} else {
-					select { case <-returned: t.Fatal("direct error callback returned early"); case <-time.After(10*time.Millisecond): }
+					select {
+					case <-returned:
+						t.Fatal("direct error callback returned early")
+					case <-time.After(10 * time.Millisecond):
+					}
 					require.Empty(t, successes)
 				}
-				if cancelled { cancel() }
+				if cancelled {
+					cancel()
+				}
 				unblock()
-				select { case <-returned: case <-time.After(5*time.Second): t.Fatal("caller did not return") }
+				select {
+				case <-returned:
+				case <-time.After(5 * time.Second):
+					t.Fatal("caller did not return")
+				}
 				select {
 				case failure := <-failures:
 					require.Same(t, ctx, failure.ctx)
 					require.Equal(t, cancelled, failure.ctx.Err() != nil)
 					require.Equal(t, 7, failure.value.item)
 					require.Same(t, identity, failure.value.identity)
-				case <-time.After(5*time.Second): t.Fatal("accepted error handler did not complete")
+				case <-time.After(5 * time.Second):
+					t.Fatal("accepted error handler did not complete")
 				}
 				require.Equal(t, 8, <-successes)
 			})

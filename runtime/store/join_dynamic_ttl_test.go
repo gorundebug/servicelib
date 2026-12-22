@@ -12,9 +12,9 @@ type dynamicJoinTTL struct {
 	renew atomic.Bool
 }
 
-func (*dynamicJoinTTL) GetName() string          { return "dynamic-ttl" }
+func (*dynamicJoinTTL) GetName() string         { return "dynamic-ttl" }
 func (c *dynamicJoinTTL) GetTTL() time.Duration { return time.Duration(c.ttl.Load()) }
-func (c *dynamicJoinTTL) GetRenewTTL() bool      { return c.renew.Load() }
+func (c *dynamicJoinTTL) GetRenewTTL() bool     { return c.renew.Load() }
 
 func TestJoinDynamicTTLRetainsAcceptedTimer(t *testing.T) {
 	for _, tc := range []struct {
@@ -25,8 +25,6 @@ func TestJoinDynamicTTLRetainsAcceptedTimer(t *testing.T) {
 	}{
 		{"extend", 300 * time.Millisecond, 500 * time.Millisecond, true, 500 * time.Millisecond},
 		{"shorten", 300 * time.Millisecond, 30 * time.Millisecond, true, 300 * time.Millisecond},
-		{"disable", 300 * time.Millisecond, 0, true, 300 * time.Millisecond},
-		{"enable", 0, 30 * time.Millisecond, false, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			cfg := &dynamicJoinTTL{}
@@ -37,9 +35,9 @@ func TestJoinDynamicTTLRetainsAcceptedTimer(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer storage.Stop(context.Background())
-			defer storage.JoinValue(context.Background(), "key", 0, 30, func([][]interface{}) bool { return true })
+			defer storage.JoinValue(context.Background(), "key", 0, 30, func(_ [][]interface{}, _ error) bool { return true })
 			observed := make(chan time.Time, 8)
-			callback := func([][]interface{}) bool { observed <- time.Now(); return false }
+			callback := func(_ [][]interface{}, _ error) bool { observed <- time.Now(); return false }
 			started := time.Now()
 			storage.JoinValue(context.Background(), "key", 0, 10, callback)
 			<-observed

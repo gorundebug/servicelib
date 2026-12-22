@@ -19,7 +19,7 @@ func TestExpiredJoinAdmitsNewGenerationWhileOldCallbackRuns(t *testing.T) {
 	defer unblock()
 	var calls atomic.Int32
 	go func() {
-		s.JoinValue(firstContext, "key", 0, 10, func([][]interface{}) bool {
+		s.JoinValue(firstContext, "key", 0, 10, func(_ [][]interface{}, _ error) bool {
 			if calls.Add(1) == 1 {
 				close(entered)
 				<-release
@@ -28,19 +28,34 @@ func TestExpiredJoinAdmitsNewGenerationWhileOldCallbackRuns(t *testing.T) {
 		})
 		close(returned)
 	}()
-	select { case <-entered: case <-time.After(time.Second): t.Fatal("initial callback did not start") }
+	select {
+	case <-entered:
+	case <-time.After(time.Second):
+		t.Fatal("initial callback did not start")
+	}
 	<-firstContext.Done()
 	values := make(chan [][]interface{}, 1)
 	secondReturned := make(chan struct{})
 	go func() {
-		s.JoinValue(context.Background(), "key", 0, 20, func(v [][]interface{}) bool { values <- v; return true })
+		s.JoinValue(context.Background(), "key", 0, 20, func(v [][]interface{}, _ error) bool { values <- v; return true })
 		close(secondReturned)
 	}()
 	var fresh [][]interface{}
-	select { case fresh = <-values: case <-time.After(time.Second): }
+	select {
+	case fresh = <-values:
+	case <-time.After(time.Second):
+	}
 	unblock()
-	select { case <-returned: case <-time.After(time.Second): t.Fatal("initial callback did not finish") }
-	select { case <-secondReturned: case <-time.After(time.Second): t.Fatal("replacement did not finish") }
+	select {
+	case <-returned:
+	case <-time.After(time.Second):
+		t.Fatal("initial callback did not finish")
+	}
+	select {
+	case <-secondReturned:
+	case <-time.After(time.Second):
+		t.Fatal("replacement did not finish")
+	}
 	if len(fresh) != 1 || len(fresh[0]) != 1 || fresh[0][0] != 20 {
 		t.Fatalf("expired generation blocked or contaminated its replacement: %v", fresh)
 	}

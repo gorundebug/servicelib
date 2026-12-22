@@ -265,7 +265,7 @@ validateSearchParams:
 | `valueType` | string | Output type after joining. |
 | `joinType` | enum | Join semantics. See [JoinType](#jointype). |
 | `joinStorage` | enum | State storage backend. See [JoinStorageType](#joinstoragetype). |
-| `ttl` | integer | State time-to-live in milliseconds. After TTL expires without a match, state is discarded. |
+| `ttl` | integer | Required positive retention time in milliseconds, validated when the service initializes and reloads. A context deadline takes precedence. Expiry runs the Join callback according to Join semantics. |
 | `renewTTL` | boolean | When true, TTL resets each time a new element arrives for a key. |
 | `functionName` | string | Generated struct name for the combine function. |
 
@@ -280,7 +280,7 @@ joinInventoryApiResponse:
     source: keyByInventoryResponse
     sources:
         - keyByInventoryError
-    ttl: 0
+    ttl: 30000
     type: Join
     valueType: availabilityApiResponse
     xPos: 1833
@@ -301,8 +301,12 @@ joinInventoryApiResponse:
 | Value | Description |
 |---|---|
 | `HashMap` | In-memory hash map. Fast; lost on restart. |
-| `RocksDB` | Persistent RocksDB store. Survives restarts. |
-| `Aerospike` | Distributed Aerospike store. |
+| `RocksDB` | Temporary store of serialized values on local disk. Starts empty on restart. |
+| `Aerospike` | Temporary remote store of serialized values, isolated per running instance. Starts logically empty on restart. |
+
+All storage strategies pass a final error argument to the Join callback. A storage failure supplies empty value collections, logs and increments a metric, and ignores the callback result. Each backend has its own typed configuration in the `joinStorage` runtime group. RocksDB uses `rocksdb.path`. Aerospike uses `aerospike.hosts`, `namespace`, `set`, `username`, `password`, and `timeoutMs`. The architecture model selects the backend with `joinStorage` and can supply initial values through `joinStorageConfig`. Credentials can be configured through environment variables.
+
+External storage retains active key and expiration metadata locally. Aerospike stores a key generation's serialized values in a single record, subject to the database's configured record size limit.
 
 #### MultiJoin
 

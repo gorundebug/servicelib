@@ -33,7 +33,6 @@ import (
 
 type Caller[T any] interface {
 	Consumer[T]
-	IsAsync() bool
 }
 
 type ConsumeStatistics interface {
@@ -561,7 +560,6 @@ func MakeCaller[T any](source TypedStream[T], consumer TypedStreamConsumer[T]) (
 				messagesCounter: messagesCounter,
 				tracer:          tr,
 			},
-			async: cs.Async,
 		}
 		streamCaller = c
 
@@ -664,7 +662,6 @@ func (c *caller[T]) samplingEnabled(ctx context.Context) bool {
 
 type directCaller[T any] struct {
 	caller[T]
-	async bool
 }
 
 func (c *directCaller[T]) startSpan(ctx context.Context) (context.Context, tracing.Span) {
@@ -689,10 +686,6 @@ func (c *directCaller[T]) Consume(ctx context.Context, value T) {
 		defer span.End()
 	}
 	c.consumer.Consume(ctx, value)
-}
-
-func (c *directCaller[T]) IsAsync() bool {
-	return c.async
 }
 
 type taskPoolCaller[T any] struct {
@@ -741,10 +734,6 @@ func (c *taskPoolCaller[T]) Consume(ctx context.Context, value T) {
 		}
 		c.source.GetEnvironment().Log().Warn(ctx, "task pool rejected task", log.Str("pool", c.pool.GetName()), log.Err(err))
 	}
-}
-
-func (c *taskPoolCaller[T]) IsAsync() bool {
-	return true
 }
 
 type priorityTaskPoolCaller[T any] struct {
@@ -800,10 +789,6 @@ func (c *priorityTaskPoolCaller[T]) Consume(ctx context.Context, value T) {
 	}
 }
 
-func (c *priorityTaskPoolCaller[T]) IsAsync() bool {
-	return true
-}
-
 type parallelCaller[T any] struct {
 	caller[T]
 	environment RuntimeEnvironment
@@ -841,10 +826,6 @@ func (c *parallelCaller[T]) Consume(ctx context.Context, value T) {
 		return
 	}
 	c.environment.RunParallel(ctx, func() { consume(ctx) })
-}
-
-func (c *parallelCaller[T]) IsAsync() bool {
-	return true
 }
 
 type ServiceStream[T any] struct {

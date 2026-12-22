@@ -48,6 +48,27 @@ func TestLinkAcceptsTypeChangingMapOutputWithoutChangingDelivery(t *testing.T) {
 	require.Zero(t, env.text.serialized+env.text.deserialized)
 }
 
+func TestConvertEmitsNativeConvertedValue(t *testing.T) {
+	inputCfg := &config.InputStreamConfig{ID: 1, Name: "input", IdService: 1}
+	convertCfg := &config.ConvertStreamConfig{ID: 2, Name: "convert", IdService: 1, IdSource: 1}
+	observeCfg := &config.MapStreamConfig{ID: 3, Name: "observe", IdService: 1, IdSource: 2}
+	rc, err := config.NewRuntimeConfig(&transformSerdeConfig{streams: []config.StreamConfig{inputCfg, convertCfg, observeCfg}})
+	require.NoError(t, err)
+	env := &transformSerdeEnv{}
+	require.NoError(t, env.InitIsolatedGraphRuntime(rc, env, 1))
+	input, err := MakeInputStream[int, any, any](inputCfg, env)
+	require.NoError(t, err)
+	converted, err := MakeConvertStream(convertCfg, input, func(value int) int64 { return int64(value) })
+	require.NoError(t, err)
+	var results []int64
+	_, err = MakeMapStream(observeCfg, converted, MapHandler[int64, int64](func(_ context.Context, _ runtime.Stream, value int64, _ runtime.Collect[int64]) {
+		results = append(results, value)
+	}))
+	require.NoError(t, err)
+	input.Consume(context.Background(), 42)
+	require.Equal(t, []int64{42}, results)
+}
+
 // A custom implementation of the original public interface: no BindSource
 // method is promoted through the embedded historical interface.
 type legacyLink[T any] struct {

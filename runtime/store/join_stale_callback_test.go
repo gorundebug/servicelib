@@ -11,7 +11,9 @@ import (
 func TestStaleJoinCallbackCannotDeleteOrRestoreReplacement(t *testing.T) {
 	for _, completes := range []bool{false, true} {
 		name := "renew"
-		if completes { name = "complete" }
+		if completes {
+			name = "complete"
+		}
 		t.Run(name, func(t *testing.T) {
 			s, gauge := makeStorage(t, time.Hour, true)
 			defer s.Stop(context.Background())
@@ -23,7 +25,7 @@ func TestStaleJoinCallbackCannotDeleteOrRestoreReplacement(t *testing.T) {
 			defer unblock()
 			var calls atomic.Int32
 			go func() {
-				s.JoinValue(oldContext, "key", 0, 10, func([][]interface{}) bool {
+				s.JoinValue(oldContext, "key", 0, 10, func(_ [][]interface{}, _ error) bool {
 					if calls.Add(1) == 1 {
 						close(entered)
 						<-release
@@ -32,17 +34,25 @@ func TestStaleJoinCallbackCannotDeleteOrRestoreReplacement(t *testing.T) {
 				})
 				close(returned)
 			}()
-			select { case <-entered: case <-time.After(time.Second): t.Fatal("old callback did not start") }
+			select {
+			case <-entered:
+			case <-time.After(time.Second):
+				t.Fatal("old callback did not start")
+			}
 			<-oldContext.Done()
-			s.JoinValue(context.Background(), "key", 0, 20, func(values [][]interface{}) bool {
+			s.JoinValue(context.Background(), "key", 0, 20, func(values [][]interface{}, _ error) bool {
 				if len(values) != 1 || len(values[0]) != 1 || values[0][0] != 20 {
 					t.Errorf("replacement contains old values: %v", values)
 				}
 				return false
 			})
 			unblock()
-			select { case <-returned: case <-time.After(time.Second): t.Fatal("old callback did not return") }
-			s.JoinValue(context.Background(), "key", 1, 30, func(values [][]interface{}) bool {
+			select {
+			case <-returned:
+			case <-time.After(time.Second):
+				t.Fatal("old callback did not return")
+			}
+			s.JoinValue(context.Background(), "key", 1, 30, func(values [][]interface{}, _ error) bool {
 				if len(values) != 2 || len(values[0]) != 1 || values[0][0] != 20 || len(values[1]) != 1 || values[1][0] != 30 {
 					t.Errorf("stale callback deleted or resurrected a generation: %v", values)
 				}

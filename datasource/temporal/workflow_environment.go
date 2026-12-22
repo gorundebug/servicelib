@@ -81,6 +81,24 @@ func NewWorkflowEnvironment(
 	if ctx == nil {
 		return nil, fmt.Errorf("Temporal Workflow context is nil")
 	}
+	if runtimeConfig == nil {
+		return nil, fmt.Errorf("Temporal Workflow runtime config is nil")
+	}
+	for _, stream := range runtimeConfig.GetConfig().GetStreams() {
+		if stream.GetIdService() != serviceID {
+			continue
+		}
+		switch join := stream.(type) {
+		case *config.JoinStreamConfig:
+			if join.JoinStorage == nil || join.JoinStorage.HashMap == nil {
+				return nil, fmt.Errorf("Temporal Workflow join %q requires HashMap storage", join.Name)
+			}
+		case *config.MultiJoinStreamConfig:
+			if join.JoinStorage == nil || join.JoinStorage.HashMap == nil {
+				return nil, fmt.Errorf("Temporal Workflow join %q requires HashMap storage", join.Name)
+			}
+		}
+	}
 	policy := WorkflowTelemetryPolicy{}
 	if len(telemetry) != 0 {
 		policy = telemetry[0]
