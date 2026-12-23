@@ -187,21 +187,21 @@ func (s *MultiJoinStreamConfig) GetYPos() float64    { return s.YPos }
 
 // ProcessStreamConfig is the configuration for the Process transformation.
 type ProcessStreamConfig struct {
-	ID                       int                `yaml:"id" mapstructure:"id" json:"id"`
-	Name                     string             `yaml:"name" mapstructure:"name" json:"name"`
-	Pipeline                 string             `yaml:"pipeline" mapstructure:"pipeline" json:"pipeline"`
-	Component                string             `yaml:"component,omitempty" mapstructure:"component" json:"component"`
-	IdService                int                `yaml:"idService" mapstructure:"idService" json:"idService"`
-	IdSource                 int                `yaml:"idSource" mapstructure:"idSource" json:"idSource"`
-	XPos                     float64            `yaml:"xPos" mapstructure:"xPos" json:"xPos"`
-	YPos                     float64            `yaml:"yPos" mapstructure:"yPos" json:"yPos"`
-	Pattern                  api.ProcessPattern `yaml:"pattern,omitempty" mapstructure:"pattern" json:"pattern"`
-	FunctionPackage          string             `yaml:"functionPackage,omitempty" mapstructure:"functionPackage" json:"functionPackage"`
-	FunctionName             string             `yaml:"functionName,omitempty" mapstructure:"functionName" json:"functionName"`
-	PublicFunction           bool               `yaml:"publicFunction,omitempty" mapstructure:"publicFunction" json:"publicFunction"`
-	FunctionDescription      string             `yaml:"functionDescription,omitempty" mapstructure:"functionDescription" json:"functionDescription"`
-	FunctionInitializerGroup string             `yaml:"functionInitializerGroup,omitempty" mapstructure:"functionInitializerGroup" json:"functionInitializerGroup"`
-	FunctionModule           string             `yaml:"functionModule,omitempty" mapstructure:"functionModule" json:"functionModule"`
+	ID                       int             `yaml:"id" mapstructure:"id" json:"id"`
+	Name                     string          `yaml:"name" mapstructure:"name" json:"name"`
+	Pipeline                 string          `yaml:"pipeline" mapstructure:"pipeline" json:"pipeline"`
+	Component                string          `yaml:"component,omitempty" mapstructure:"component" json:"component"`
+	IdService                int             `yaml:"idService" mapstructure:"idService" json:"idService"`
+	IdSource                 int             `yaml:"idSource" mapstructure:"idSource" json:"idSource"`
+	XPos                     float64         `yaml:"xPos" mapstructure:"xPos" json:"xPos"`
+	YPos                     float64         `yaml:"yPos" mapstructure:"yPos" json:"yPos"`
+	VisualStyle              api.VisualStyle `yaml:"visualStyle,omitempty" mapstructure:"visualStyle" json:"visualStyle,omitempty"`
+	FunctionPackage          string          `yaml:"functionPackage,omitempty" mapstructure:"functionPackage" json:"functionPackage"`
+	FunctionName             string          `yaml:"functionName,omitempty" mapstructure:"functionName" json:"functionName"`
+	PublicFunction           bool            `yaml:"publicFunction,omitempty" mapstructure:"publicFunction" json:"publicFunction"`
+	FunctionDescription      string          `yaml:"functionDescription,omitempty" mapstructure:"functionDescription" json:"functionDescription"`
+	FunctionInitializerGroup string          `yaml:"functionInitializerGroup,omitempty" mapstructure:"functionInitializerGroup" json:"functionInitializerGroup"`
+	FunctionModule           string          `yaml:"functionModule,omitempty" mapstructure:"functionModule" json:"functionModule"`
 	PropertyHolder           `yaml:"-" mapstructure:"-" json:"-"`
 }
 

@@ -190,9 +190,9 @@ func StreamConfigToAPI(sc StreamConfig) api.Stream {
 		s.FunctionDescription = strOptPtr(c.FunctionDescription)
 		s.FunctionInitializerGroup = strOptPtr(c.FunctionInitializerGroup)
 		s.PublicFunction = boolOptPtr(c.PublicFunction)
-		if c.Pattern != 0 {
-			p := c.Pattern
-			s.Pattern = &p
+		if c.VisualStyle != "" {
+			style := c.VisualStyle
+			s.VisualStyle = &style
 		}
 	case *DelayStreamConfig:
 		s.FunctionName = strOptPtr(c.FunctionName)

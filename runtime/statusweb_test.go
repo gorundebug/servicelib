@@ -6,6 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/gorundebug/servicelib/api"
 	"github.com/gorundebug/servicelib/runtime/config"
 )
 
@@ -31,4 +32,16 @@ func TestStatusIconsMatchGraphDesignerEndpointOverrides(t *testing.T) {
 	require.Contains(t, makeNodeImageURI(mdiAPI, "#0050FF", true), "rx=%2230%22")
 	require.Contains(t, makeNodeImageSelectedURI(mdiAPI, "#0050FF", true), "rx=%2228%22")
 	require.Contains(t, makeNodeImageURI(mdiFunction, "#0050FF", false), "rx=%2210%22")
+}
+
+func TestStatusProcessVisualStyles(t *testing.T) {
+	process := &config.ProcessStreamConfig{}
+	require.Equal(t, mdiFunction, statusIconPath(nil, process))
+	require.Len(t, processVisualIcons, 20)
+	for style, icon := range processVisualIcons {
+		process.VisualStyle = style
+		require.Equal(t, icon, statusIconPath(nil, process))
+	}
+	process.VisualStyle = api.VisualStyle("unknown")
+	require.Equal(t, mdiFunction, statusIconPath(nil, process))
 }

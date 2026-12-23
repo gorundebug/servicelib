@@ -1291,18 +1291,31 @@ components:
       enum: ['direct', 'topic', 'fanout']
       description: RabbitMQ AMQP 1.0 exchange kind; bindings use routingKey.
 
-    ProcessPattern:
-      type: integer
-      description: |
-        Execution pattern for the Process operator — controls how the handler interacts
-        with its output stream.
-        - `Execute` (1): handler performs a side effect and may emit zero or more results synchronously
-        - `Collect` (2): handler accumulates results and emits them in batch
-      enum: [ 0, 1, 2 ]
+    VisualStyle:
+      type: string
+      description: Optional Process icon hint. Has no effect on execution.
+      enum: [read, report, invoke, authorize, verify, select, prepare, record, reserve, release, admit, reconcile, publish, await, retry, analyze, route, purge, account, authenticate]
       x-enum-varnames:
-        - Undefined
-        - Execute
-        - Collect
+        - Read
+        - Report
+        - Invoke
+        - Authorize
+        - Verify
+        - Select
+        - Prepare
+        - Record
+        - Reserve
+        - Release
+        - Admit
+        - Reconcile
+        - Publish
+        - Await
+        - Retry
+        - Analyze
+        - Route
+        - Purge
+        - Account
+        - Authenticate
 
     LogLevel:
       type: string
@@ -1449,8 +1462,8 @@ components:
           $ref: '#/components/schemas/JoinStorageType'
         joinStorageConfig:
           $ref: '#/components/schemas/JoinStorageSettings'
-        pattern:
-          $ref: '#/components/schemas/ProcessPattern'
+        visualStyle:
+          $ref: '#/components/schemas/VisualStyle'
         xPos:
           type: number
           description: Horizontal position of the node in the visual designer canvas.
@@ -1968,6 +1981,7 @@ components:
         queryOperation:
           type: string
           enum: [Rows, Execute, GetObject, HeadObject, ListObjects, PutObject, DeleteObject]
+          x-enum-varnames: [EndpointQueryOperationRows, EndpointQueryOperationExecute, EndpointQueryOperationGetObject, EndpointQueryOperationHeadObject, EndpointQueryOperationListObjects, EndpointQueryOperationPutObject, EndpointQueryOperationDeleteObject]
           description: Operation of a Query endpoint. Completion invokes EndRequest with the ordinary result collector; no completion port exists.
         sqlFile:
           type: string

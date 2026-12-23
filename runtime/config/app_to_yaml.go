@@ -758,8 +758,8 @@ func AppToYaml(app *api.StreamApp) ([]byte, error) {
 							}
 							sNode["joinStorageConfig"] = node
 						}
-						if s.Pattern != nil {
-							sNode["pattern"] = enumNameFromMap(rev, "ProcessPattern", int(*s.Pattern))
+						if s.VisualStyle != nil {
+							sNode["visualStyle"] = string(*s.VisualStyle)
 						}
 						if s.FunctionName != nil {
 							sNode["functionName"] = *s.FunctionName

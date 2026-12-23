@@ -36,3 +36,22 @@ func TestAppToYamlWritesVisualFieldsOnlyBelowAppearance(t *testing.T) {
 	require.Equal(t, 12.5, position["x"])
 	require.EqualValues(t, -7, position["y"])
 }
+
+func TestProcessVisualStyleSurvivesRuntimeAPIAndYAML(t *testing.T) {
+	for _, style := range []api.VisualStyle{"", api.Admit, api.Account} {
+		process := &ProcessStreamConfig{ID: 1, IdService: 1, Name: "Process", Pipeline: "main", VisualStyle: style}
+		stream := StreamConfigToAPI(process)
+		yamlData, err := AppToYaml(&api.StreamApp{
+			Services: []api.Service{{Id: 1, Name: "Service"}},
+			Streams:  []api.Stream{stream},
+		})
+		require.NoError(t, err)
+		if style == "" {
+			require.Nil(t, stream.VisualStyle)
+			require.NotContains(t, string(yamlData), "visualStyle:")
+		} else {
+			require.Equal(t, style, *stream.VisualStyle)
+			require.Contains(t, string(yamlData), "visualStyle: "+string(style))
+		}
+	}
+}

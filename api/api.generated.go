@@ -365,13 +365,6 @@ const (
 	LogLevelWARNING   LogLevel = "WARNING"
 )
 
-// Defines values for ProcessPattern.
-const (
-	ProcessPatternCollect   ProcessPattern = 2
-	ProcessPatternExecute   ProcessPattern = 1
-	ProcessPatternUndefined ProcessPattern = 0
-)
-
 // Defines values for ProgrammingLanguage.
 const (
 	ProgrammingLanguageCppCoro    ProgrammingLanguage = 7
@@ -452,6 +445,30 @@ const (
 // Defines values for UndefinedEnum.
 const (
 	Undefined UndefinedEnum = 0
+)
+
+// Defines values for VisualStyle.
+const (
+	Account      VisualStyle = "account"
+	Admit        VisualStyle = "admit"
+	Analyze      VisualStyle = "analyze"
+	Authenticate VisualStyle = "authenticate"
+	Authorize    VisualStyle = "authorize"
+	Await        VisualStyle = "await"
+	Invoke       VisualStyle = "invoke"
+	Prepare      VisualStyle = "prepare"
+	Publish      VisualStyle = "publish"
+	Purge        VisualStyle = "purge"
+	Read         VisualStyle = "read"
+	Reconcile    VisualStyle = "reconcile"
+	Record       VisualStyle = "record"
+	Release      VisualStyle = "release"
+	Report       VisualStyle = "report"
+	Reserve      VisualStyle = "reserve"
+	Retry        VisualStyle = "retry"
+	Route        VisualStyle = "route"
+	Select       VisualStyle = "select"
+	Verify       VisualStyle = "verify"
 )
 
 // AerospikeJoinStorageSettings defines model for AerospikeJoinStorageSettings.
@@ -1676,12 +1693,6 @@ type Pool struct {
 	QueueCapacity *int `json:"queueCapacity,omitempty"`
 }
 
-// ProcessPattern Execution pattern for the Process operator — controls how the handler interacts
-// with its output stream.
-// - `Execute` (1): handler performs a side effect and may emit zero or more results synchronously
-// - `Collect` (2): handler accumulates results and emits them in batch
-type ProcessPattern int
-
 // ProgrammingLanguage Target programming language for code generation.
 type ProgrammingLanguage int
 
@@ -1870,12 +1881,6 @@ type Stream struct {
 	// Name Human-readable node name shown in the visual designer.
 	Name string `json:"name"`
 
-	// Pattern Execution pattern for the Process operator — controls how the handler interacts
-	// with its output stream.
-	// - `Execute` (1): handler performs a side effect and may emit zero or more results synchronously
-	// - `Collect` (2): handler accumulates results and emits them in batch
-	Pattern *ProcessPattern `json:"pattern,omitempty"`
-
 	// Pipeline Stream pipeline name
 	Pipeline *string `json:"pipeline,omitempty"`
 
@@ -1920,6 +1925,9 @@ type Stream struct {
 	// ValueType Name of the output message type for this node (e.g. `OrderEvent`).
 	// Must match a type defined in `StreamApp.types` or an imported Go type.
 	ValueType *string `json:"valueType,omitempty"`
+
+	// VisualStyle Optional Process icon hint. Has no effect on execution.
+	VisualStyle *VisualStyle `json:"visualStyle,omitempty"`
 
 	// XPos Horizontal position of the node in the visual designer canvas.
 	XPos float32 `json:"xPos"`
@@ -2063,6 +2071,9 @@ type TypeDefinitionFormat int
 
 // UndefinedEnum Sentinel value used to represent an undefined/unset enum. Always 0.
 type UndefinedEnum int
+
+// VisualStyle Optional Process icon hint. Has no effect on execution.
+type VisualStyle string
 
 // PostGenerateCodeJSONRequestBody defines body for PostGenerateCode for application/json ContentType.
 type PostGenerateCodeJSONRequestBody = StreamApp

@@ -237,15 +237,10 @@ validateSearchParams:
 |---|---|---|
 | `source` | string | Required. Upstream node key. |
 | `errorStream` | string | Key of the companion Error node. |
-| `pattern` | enum | Execution pattern. See [ProcessPattern](#processpattern). |
+| `visualStyle` | string enum | Optional presentation hint for the Process icon. No execution effect. |
 | `functionName` | string | Generated struct name. |
 
-#### ProcessPattern
-
-| Value | Description |
-|---|---|
-| `Execute` | Handler performs a side effect and may emit zero or more results synchronously. |
-| `Collect` | Handler accumulates results and emits them in batch. |
+Allowed values: `read`, `report`, `invoke`, `authorize`, `verify`, `select`, `prepare`, `record`, `reserve`, `release`, `admit`, `reconcile`, `publish`, `await`, `retry`, `analyze`, `route`, `purge`, `account`, `authenticate`. Omit to use the standard Process icon.
 
 #### KeyBy
 
