@@ -1184,7 +1184,7 @@ components:
 
     JoinType:
       type: integer
-      description: Join semantics for Join and MultiJoin operators — controls which combinations of matching keys produce output.
+      description: Join semantics for the Join operator — controls which combinations of matching keys produce output. Required on a Join; MultiJoin does not accept it.
       enum: [ 0, 1, 2, 3, 4 ]
       x-enum-varnames:
         - Undefined
@@ -1444,8 +1444,9 @@ components:
         keyType:
           type: string
           description: |
-            Name of the key type for keyed stream nodes (KeyBy, Join, MultiJoin).
-            Must be a comparable Go type.
+            Name of the key type produced by a KeyBy node. Must be a comparable
+            type. Join and MultiJoin take their key from their keyed input and
+            do not accept this field.
           minLength: 1
         idService:
           type: integer
@@ -1514,8 +1515,9 @@ components:
         duration:
           type: integer
           description: |
-            Fixed delay duration in milliseconds for the Delay operator.
-            Used when the delay is not computed per-element.
+            Delay duration in milliseconds. Required on a Delay operator and
+            accepted on no other type; the Delay function may compute a
+            per-element duration in addition to it.
           minimum: 0
         pipeline:
           type: string

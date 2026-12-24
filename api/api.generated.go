@@ -1562,7 +1562,7 @@ type JoinStorageSettings struct {
 // JoinStorageType Storage backend used to hold join state while waiting for matching keys from both streams.
 type JoinStorageType int
 
-// JoinType Join semantics for Join and MultiJoin operators — controls which combinations of matching keys produce output.
+// JoinType Join semantics for the Join operator — controls which combinations of matching keys produce output. Required on a Join; MultiJoin does not accept it.
 type JoinType int
 
 // KafkaSaslMechanism Kafka SASL authentication mechanism.
@@ -1821,8 +1821,9 @@ type Stream struct {
 	// Component Optional visual component name for this concrete stream. Used only for observability; does not define a runtime wrapper or occurrence identity.
 	Component *string `json:"component,omitempty"`
 
-	// Duration Fixed delay duration in milliseconds for the Delay operator.
-	// Used when the delay is not computed per-element.
+	// Duration Delay duration in milliseconds. Required on a Delay operator and
+	// accepted on no other type; the Delay function may compute a
+	// per-element duration in addition to it.
 	Duration *int `json:"duration,omitempty"`
 
 	// FunctionDescription Doc comment added to the generated struct. Describe the node's business purpose here.
@@ -1871,11 +1872,12 @@ type Stream struct {
 	// JoinStorageConfig Optional initial configuration for the selected join storage.
 	JoinStorageConfig *JoinStorageSettings `json:"joinStorageConfig,omitempty"`
 
-	// JoinType Join semantics for Join and MultiJoin operators — controls which combinations of matching keys produce output.
+	// JoinType Join semantics for the Join operator — controls which combinations of matching keys produce output. Required on a Join; MultiJoin does not accept it.
 	JoinType *JoinType `json:"joinType,omitempty"`
 
-	// KeyType Name of the key type for keyed stream nodes (KeyBy, Join, MultiJoin).
-	// Must be a comparable Go type.
+	// KeyType Name of the key type produced by a KeyBy node. Must be a comparable
+	// type. Join and MultiJoin take their key from their keyed input and
+	// do not accept this field.
 	KeyType *string `json:"keyType,omitempty"`
 
 	// Name Human-readable node name shown in the visual designer.
