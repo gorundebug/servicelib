@@ -8,10 +8,10 @@
 package grpcservice
 
 import (
- sdkconfig "github.com/gorundebug/servicelib/runtime/config"
 	"context"
 	"encoding/json"
 	"fmt"
+	sdkconfig "github.com/gorundebug/servicelib/runtime/config"
 	"io"
 	"reflect"
 	"strings"
@@ -174,10 +174,6 @@ func (p *ChannelProducer[T]) Stop(_ context.Context) {}
 // genericSinkEndpoint wires a sink stream to a ResultCollector.
 type genericSinkEndpoint[T any] struct {
 	collector *ResultCollector[T]
-}
-
-func (ep *genericSinkEndpoint[T]) GetStreamID(_ context.Context, _ T) string {
-	return runtime.NewStreamID()
 }
 
 func (ep *genericSinkEndpoint[T]) BeginRequest(ctx context.Context, _ runtime.Stream) (context.Context, struct{}, error) {

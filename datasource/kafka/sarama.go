@@ -23,11 +23,11 @@ import (
 
 	"github.com/gorundebug/servicelib/api"
 	"github.com/gorundebug/servicelib/datasource/internal/callbackstore"
+	"github.com/gorundebug/servicelib/internal/pendingrequest"
 	"github.com/gorundebug/servicelib/runtime"
 	"github.com/gorundebug/servicelib/runtime/config"
 	"github.com/gorundebug/servicelib/runtime/environment/log"
 	"github.com/gorundebug/servicelib/runtime/environment/tracing"
-	"github.com/gorundebug/servicelib/runtime/store"
 	saramatelemetry "github.com/gorundebug/servicelib/runtime/telemetry/sarama"
 )
 
@@ -52,8 +52,6 @@ func (c *scramClient) Step(challenge string) (string, error) {
 }
 
 func (c *scramClient) Done() bool { return c.conversation.Done() }
-
-const pendingRotationInterval = 30 * time.Second
 
 type handlerData struct {
 	message *kafka.ConsumerMessage
@@ -301,7 +299,7 @@ type saramaKafkaTypedEndpointConsumer[HandlerState, T, R, E any] struct {
 	sc             StreamContext[T, R, E]
 	hasResult      bool
 	handler        EndpointHandler[HandlerState, T, R, E]
-	pending        *store.RotatingMap[string, *kafkaResult[HandlerState, T, R, E]]
+	pending        pendingrequest.Requests[kafkaResult[HandlerState, T, R, E]]
 	concMu         sync.Mutex
 	concCond       *sync.Cond
 	active         int
@@ -654,18 +652,11 @@ func (ep *saramaKafkaEndpoint) Stop(ctx context.Context) {
 	}
 }
 
-func (ec *saramaKafkaTypedEndpointConsumer[HandlerState, T, R, E]) Start(ctx context.Context) error {
-	if ec.hasResult {
-		ec.pending = store.MakeRotatingMap[string, *kafkaResult[HandlerState, T, R, E]](pendingRotationInterval)
-		return ec.pending.Start(ctx)
-	}
+func (ec *saramaKafkaTypedEndpointConsumer[HandlerState, T, R, E]) Start(_ context.Context) error {
 	return nil
 }
 
-func (ec *saramaKafkaTypedEndpointConsumer[HandlerState, T, R, E]) Stop(ctx context.Context) {
-	if ec.pending != nil {
-		ec.pending.Stop(ctx)
-	}
+func (ec *saramaKafkaTypedEndpointConsumer[HandlerState, T, R, E]) Stop(_ context.Context) {
 	ec.concMu.Lock()
 	ec.stopped = true
 	ec.concMu.Unlock()
@@ -768,14 +759,7 @@ func (ec *saramaKafkaTypedEndpointConsumer[HandlerState, T, R, E]) EndpointReque
 		doneCh:       make(chan struct{}),
 	}
 	if ec.hasResult {
-		if err = ec.pending.Set(streamID, result); err != nil {
-			if span != nil {
-				tracing.SpanError(span, err)
-			}
-			ec.handler.EndRequest(handlerCtx, ec.sc, err, handlerState)
-			ec.Endpoint().OnRequestEnd(handlerCtx, startTime, err)
-			return err
-		}
+		handlerCtx = ec.pending.Bind(handlerCtx, streamID, result)
 		ec.Endpoint().OnPendingAdd(handlerCtx, streamID)
 	}
 
@@ -787,7 +771,7 @@ func (ec *saramaKafkaTypedEndpointConsumer[HandlerState, T, R, E]) EndpointReque
 		if ec.hasResult {
 			result.mu.Lock()
 			defer result.mu.Unlock()
-			ec.pending.Pop(streamID)
+			ec.pending.Remove(streamID, result)
 			ec.Endpoint().OnPendingRemove(handlerCtx, streamID)
 		}
 		if span != nil {
@@ -818,14 +802,14 @@ func (ec *saramaKafkaTypedEndpointConsumer[HandlerState, T, R, E]) EndpointReque
 		}
 		result.mu.Lock()
 		defer result.mu.Unlock()
-		ec.pending.Pop(streamID)
+		ec.pending.Remove(streamID, result)
 		ec.Endpoint().OnPendingRemove(handlerCtx, streamID)
 		ec.handler.EndRequest(handlerCtx, ec.sc, nil, handlerState)
 		ec.Endpoint().OnRequestEnd(handlerCtx, startTime, nil)
 	case <-handlerCtx.Done():
 		result.mu.Lock()
 		defer result.mu.Unlock()
-		ec.pending.Pop(streamID)
+		ec.pending.Remove(streamID, result)
 		ec.Endpoint().OnPendingRemove(handlerCtx, streamID)
 
 		// A result callback holds result.mu for the complete callback invocation.
@@ -861,8 +845,8 @@ func (ec *saramaKafkaTypedEndpointConsumer[HandlerState, T, R, E]) consumeResult
 		ec.Endpoint().OnMissingStreamID(ctx)
 		return
 	}
-	result, loaded := ec.pending.Get(sid.GetID())
-	if !loaded {
+	result := ec.pending.Find(ctx, ec.Endpoint())
+	if result == nil {
 		ec.Endpoint().OnLateResult(ctx, sid.GetID())
 		return
 	}
@@ -870,7 +854,7 @@ func (ec *saramaKafkaTypedEndpointConsumer[HandlerState, T, R, E]) consumeResult
 	result.mu.RLock()
 	defer result.mu.RUnlock()
 
-	if res, ld := ec.pending.Get(sid.GetID()); !ld || res != result {
+	if ec.pending.Find(ctx, ec.Endpoint()) != result {
 		ec.Endpoint().OnLateResult(ctx, sid.GetID())
 		if result.span != nil {
 			result.span.AddEvent("late_result")

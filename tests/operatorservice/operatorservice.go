@@ -176,10 +176,6 @@ type genericSinkEndpoint[T any] struct {
 	collector *ResultCollector[T]
 }
 
-func (ep *genericSinkEndpoint[T]) GetStreamID(_ context.Context, _ T) string {
-	return runtime.NewStreamID()
-}
-
 func (ep *genericSinkEndpoint[T]) BeginRequest(ctx context.Context, _ runtime.Stream) (context.Context, struct{}, error) {
 	return ctx, struct{}{}, nil
 }

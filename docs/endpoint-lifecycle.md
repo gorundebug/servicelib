@@ -32,6 +32,20 @@ Collectors remain ordinary graph collectors through End. Emitting from End
 neither reopens result waiting nor implies downstream completion. Normal graph
 cancellation still applies; no special Cron-only emission gate is introduced.
 
+## Stream ID of published messages
+
+A stream ID identifies one request. Kafka, broker and local Sinks pass on the ID
+of the context; handlers do not choose it. Kafka and brokers carry it in
+`x-stream-id`. Without an ID in the context nothing is sent, and the consuming
+Input generates a new one.
+
+One request may publish several messages, so several messages with one ID can be
+processed at the same time. Kafka and broker Inputs with a result link bind each
+result to its own message through the context. A result with a new context, for
+example a reply from another topic, is matched by the stream ID only while exactly
+one message waits with it. Otherwise the Input logs an error and drops the result
+as late; it does not guess.
+
 ## Sinks and transport delivery
 
 End finishes the handler invocation, not the broker acknowledgement. Async

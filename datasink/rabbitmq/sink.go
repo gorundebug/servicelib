@@ -21,7 +21,6 @@ import (
 // Async callbacks may outlive EndRequest; captured state must remain valid.
 type EndpointHandler[H, T, R any] interface {
 	OnError(context.Context, runtime.Stream, error)
-	GetStreamID(context.Context, T) string
 	BeginRequest(context.Context, runtime.Stream) (context.Context, H, error)
 	ConsumeMessage(context.Context, runtime.Stream, H, T, *SinkMessage[R]) error
 	EndRequest(context.Context, runtime.Stream, error, H)
@@ -402,8 +401,7 @@ func (ec *consumer[H, T, R]) Consume(ctx context.Context, value T) {
 	defer ep.gate.Leave()
 	ctx, cancel := context.WithCancel(ctx)
 	stop := context.AfterFunc(ep.ctx, cancel)
-	hc := runtime.WithStreamId(ctx, ec.handler.GetStreamID(ctx, value))
-	hc, state, err := ec.handler.BeginRequest(hc, ec.stream)
+	hc, state, err := ec.handler.BeginRequest(ctx, ec.stream)
 	if err != nil {
 		stop()
 		cancel()

@@ -8,10 +8,10 @@
 package mockservice
 
 import (
- sdkconfig "github.com/gorundebug/servicelib/runtime/config"
 	"context"
 	"encoding/json"
 	"fmt"
+	sdkconfig "github.com/gorundebug/servicelib/runtime/config"
 	"io"
 	"net/http"
 	"os"
@@ -303,10 +303,6 @@ type EndpointSink4 struct {
 	mockService *MockService
 }
 
-func (ep *EndpointSink4) GetStreamID(_ context.Context, _ *RequestData) string {
-	return runtime.NewStreamID()
-}
-
 func (ep *EndpointSink4) BeginRequest(ctx context.Context, _ runtime.Stream) (context.Context, struct{}, error) {
 	return ctx, struct{}{}, nil
 }
@@ -332,10 +328,6 @@ type EndpointSink struct {
 	mockService *MockService
 }
 
-func (ep *EndpointSink) GetStreamID(_ context.Context, _ *RequestData) string {
-	return runtime.NewStreamID()
-}
-
 func (ep *EndpointSink) BeginRequest(ctx context.Context, _ runtime.Stream) (context.Context, struct{}, error) {
 	return ctx, struct{}{}, nil
 }
@@ -359,10 +351,6 @@ func MakeEndpointSink(_ context.Context, _ environment.ServiceEnvironment, mockS
 
 type EndpointSinkSync struct {
 	mockService *MockService
-}
-
-func (ep *EndpointSinkSync) GetStreamID(_ context.Context, _ *RequestData) string {
-	return runtime.NewStreamID()
 }
 
 func (ep *EndpointSinkSync) BeginRequest(ctx context.Context, _ runtime.Stream) (context.Context, struct{}, error) {

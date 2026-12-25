@@ -81,7 +81,6 @@ func (h *outputHandler) OnError(_ context.Context, _ runtime.Stream, e error) {
 		h.errors <- e
 	}
 }
-func (*outputHandler) GetStreamID(context.Context, int) string { return "publication" }
 func (h *outputHandler) BeginRequest(ctx context.Context, _ runtime.Stream) (context.Context, struct{}, error) {
 	return ctx, struct{}{}, h.beginErr
 }
@@ -153,7 +152,7 @@ func TestNativeAsyncAcceptedMetadataAndDoneNotSettlement(t *testing.T) {
 		t.Fatalf("rejected Begin: consume=%d end=%d", oh.consumed.Load(), oh.finalized.Load())
 	}
 	oh.beginErr = nil
-	p.Consume(t.Context(), 42)
+	p.Consume(runtime.WithStreamId(t.Context(), "publication"), 42)
 	if oh.consumed.Load() != 1 || oh.finalized.Load() != 1 {
 		t.Fatalf("successful Begin: consume=%d end=%d", oh.consumed.Load(), oh.finalized.Load())
 	}

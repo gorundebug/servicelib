@@ -6,18 +6,24 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-func TestLinkAsyncHasNoAPIDefault(t *testing.T) {
-	var spec map[string]any
+// callSemantics defines how a Link delivers; the removed async flag must not return.
+func TestLinkHasNoAsyncProperty(t *testing.T) {
+	var spec struct {
+		Components struct {
+			Schemas map[string]struct {
+				Properties map[string]any `yaml:"properties"`
+			} `yaml:"schemas"`
+		} `yaml:"components"`
+	}
 	if err := yaml.Unmarshal(Spec(), &spec); err != nil {
 		t.Fatalf("parse embedded API schema: %v", err)
 	}
 
-	components := spec["components"].(map[string]any)
-	schemas := components["schemas"].(map[string]any)
-	link := schemas["Link"].(map[string]any)
-	properties := link["properties"].(map[string]any)
-	async := properties["async"].(map[string]any)
-	if value, exists := async["default"]; exists {
-		t.Fatalf("Link.async must be optional and have no API default, got %v", value)
+	properties := spec.Components.Schemas["Link"].Properties
+	if _, exists := properties["callSemantics"]; !exists {
+		t.Fatal("Link.callSemantics is missing")
+	}
+	if _, exists := properties["async"]; exists {
+		t.Fatal("Link.async must not exist")
 	}
 }

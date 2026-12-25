@@ -160,7 +160,6 @@ EndRequest(ctx, sc, err, state)
 
 ### Kafka / LocalSink (`datasink/kafka`, `datasink/localsink`)
 ```
-GetStreamID(ctx, T) → string
 BeginRequest(ctx, stream) → (ctx, HandlerState, error)
 ConsumeMessage(ctx, stream, state, T, Collect[R]) → error
 EndRequest(ctx, stream, err, state)

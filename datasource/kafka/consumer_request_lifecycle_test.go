@@ -174,7 +174,7 @@ func TestConsumerRequestEndpointLifecycle(t *testing.T) {
 				t.Fatal("concurrency slot leaked", active)
 			}
 			if ec.hasResult {
-				if _, exists := ec.pending.Get("request-session"); exists || ep.adds.Load() != 1 || ep.removes.Load() != 1 {
+				if ec.pending.Find(runtime.WithStreamId(context.Background(), "request-session"), ep) != nil || ep.adds.Load() != 1 || ep.removes.Load() != 1 {
 					t.Fatal("request pending entry leaked")
 				}
 				before := h.callbacks.Load()
@@ -190,5 +190,74 @@ func TestConsumerRequestEndpointLifecycle(t *testing.T) {
 }
 
 func (_ *requestLifecycleHandler) RestoreCheckpoint(_ context.Context, _ StreamContext[int, int, error]) (map[int32]int64, error) {
+	return nil, nil
+}
+
+// Messages published by one upstream request carry the same stream ID. They
+// must be processed concurrently, and every result returns to its own message.
+func TestConcurrentMessagesWithOneStreamIDReceiveTheirOwnResults(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	ep := &requestLifecycleEndpoint{}
+	h := &sharedStreamHandler{started: make(chan context.Context, 2), received: make(chan [2]int, 2)}
+	ec := &saramaKafkaTypedEndpointConsumer[int, int, int, error]{
+		DataSourceEndpointConsumer: runtime.MakeDataSourceEndpointConsumer[int, int, error](ep, nil),
+		handler:                    h, hasResult: true,
+	}
+	ec.concCond = sync.NewCond(&ec.concMu)
+	session := &requestLifecycleSession{lifecycleSession: lifecycleSession{ctx: ctx}}
+	done := make(chan error, 2)
+	contexts := make([]context.Context, 0, 2)
+	for offset := range int64(2) {
+		go func() {
+			done <- ec.EndpointRequest(session, lifecycleClaim{}, &sarama.ConsumerMessage{
+				Topic: "events", Offset: offset,
+				Headers: []*sarama.RecordHeader{{Key: []byte("x-stream-id"), Value: []byte("shared")}},
+			})
+		}()
+		contexts = append(contexts, <-h.started)
+	}
+	for value, resultCtx := range contexts {
+		if id, ok := runtime.StreamIdFromContext(resultCtx); !ok || id.GetID() != "shared" {
+			t.Fatal("the message lost its stream ID")
+		}
+		ec.consumeResult(resultCtx, value)
+		if got := <-h.received; got != [2]int{value, value} {
+			t.Fatalf("message and its result: %v", got)
+		}
+		if err := <-done; err != nil {
+			t.Fatal(err)
+		}
+	}
+	if ep.late.Load() != 0 {
+		t.Fatal("a result did not find its message")
+	}
+}
+
+type sharedStreamHandler struct {
+	started  chan context.Context
+	received chan [2]int
+}
+
+func (h *sharedStreamHandler) BeginRequest(ctx context.Context, _ StreamContext[int, int, error]) (context.Context, int, error) {
+	return ctx, 0, nil
+}
+func (h *sharedStreamHandler) ConsumeMessage(ctx context.Context, _ StreamContext[int, int, error], _ int, message ConsumerMessage, result ResultContext[int, int, int, error]) error {
+	result.SetResultCallback("result", func(_ context.Context, _ StreamContext[int, int, error], _ int, value int) bool {
+		h.received <- [2]int{int(message.Offset), value}
+		result.Done()
+		return true
+	})
+	h.started <- ctx
+	return nil
+}
+func (h *sharedStreamHandler) GetMessageID(context.Context, StreamContext[int, int, error], int, int) string {
+	return "result"
+}
+func (h *sharedStreamHandler) EndRequest(context.Context, StreamContext[int, int, error], error, int) {
+}
+func (h *sharedStreamHandler) Concurrency(StreamContext[int, int, error]) int                 { return 0 }
+func (h *sharedStreamHandler) OnError(context.Context, StreamContext[int, int, error], error) {}
+func (h *sharedStreamHandler) RestoreCheckpoint(context.Context, StreamContext[int, int, error]) (map[int32]int64, error) {
 	return nil, nil
 }

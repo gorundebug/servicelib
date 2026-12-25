@@ -48,7 +48,6 @@ func (h *outputHandler) OnError(_ context.Context, _ runtime.Stream, e error) {
 		h.errors <- e
 	}
 }
-func (*outputHandler) GetStreamID(context.Context, int) string { return "publication" }
 func (h *outputHandler) BeginRequest(ctx context.Context, _ runtime.Stream) (context.Context, struct{}, error) {
 	return ctx, struct{}{}, h.beginErr
 }

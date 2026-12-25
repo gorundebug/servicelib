@@ -329,7 +329,6 @@ func (h *outputHandler) OnError(_ context.Context, _ runtime.Stream, e error) {
 		h.transportErrors <- e
 	}
 }
-func (*outputHandler) GetStreamID(context.Context, int) string { return "publication" }
 func (h *outputHandler) BeginRequest(ctx context.Context, _ runtime.Stream) (context.Context, struct{}, error) {
 	return ctx, struct{}{}, h.beginErr
 }
@@ -429,7 +428,7 @@ func TestNativeCoreAndJetStreamEndToEnd(t *testing.T) {
 				t.Fatalf("rejected Begin: consume=%d end=%d", oh.consumed.Load(), oh.finalized.Load())
 			}
 			oh.beginErr = nil
-			pub.Consume(ctx, 42)
+			pub.Consume(runtime.WithStreamId(ctx, "publication"), 42)
 			if oh.consumed.Load() != 1 || oh.finalized.Load() != 1 {
 				t.Fatalf("successful Begin: consume=%d end=%d", oh.consumed.Load(), oh.finalized.Load())
 			}

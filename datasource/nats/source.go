@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/gorundebug/servicelib/internal/brokermetrics"
+	"github.com/gorundebug/servicelib/internal/pendingrequest"
 	"sync"
 	"time"
 
@@ -335,8 +336,7 @@ type consumer[H, T, R, E any] struct {
 	sc        StreamContext[T, R, E]
 	handler   EndpointHandler[H, T, R, E]
 	hasResult bool
-	mu        sync.Mutex
-	pending   map[string]*request[H, T, R, E]
+	pending   pendingrequest.Requests[request[H, T, R, E]]
 }
 
 func (ec *consumer[H, T, R, E]) GetID() int                          { return ec.Endpoint().GetID() }
@@ -368,9 +368,7 @@ func (ec *consumer[H, T, R, E]) process(ctx context.Context, msg ConsumerMessage
 	r := &request[H, T, R, E]{state: state, done: make(chan struct{}), callbacks: make(map[string]ResultCallback[H, T, R, E])}
 	r.gate.Open()
 	if ec.hasResult {
-		ec.mu.Lock()
-		ec.pending[id] = r
-		ec.mu.Unlock()
+		hc = ec.pending.Bind(hc, id, r)
 		ec.Endpoint().OnPendingAdd(hc, id)
 	}
 	err = ec.handler.ConsumeMessage(hc, ec.sc, state, msg, r)
@@ -387,9 +385,7 @@ func (ec *consumer[H, T, R, E]) process(ctx context.Context, msg ConsumerMessage
 		}
 	}
 	if ec.hasResult {
-		ec.mu.Lock()
-		delete(ec.pending, id)
-		ec.mu.Unlock()
+		ec.pending.Remove(id, r)
 		ec.Endpoint().OnPendingRemove(hc, id)
 	}
 	// EndRequest never races callbacks. Stop can still return at its deadline if
@@ -404,14 +400,11 @@ func (ec *consumer[H, T, R, E]) result(ctx context.Context, value R) {
 		ec.Endpoint().OnMissingStreamID(ctx)
 		return
 	}
-	ec.mu.Lock()
-	r := ec.pending[sid.GetID()]
+	r := ec.pending.Find(ctx, ec.Endpoint())
 	if r == nil || !r.gate.Enter() {
-		ec.mu.Unlock()
 		ec.Endpoint().OnLateResult(ctx, sid.GetID())
 		return
 	}
-	ec.mu.Unlock()
 	defer r.gate.Leave()
 	id := ec.handler.GetMessageID(ctx, ec.sc, r.state, value)
 	r.mu.Lock()
@@ -477,7 +470,7 @@ func MakeNATSEndpointConsumer[H, T, R, E any](stream runtime.TypedInputStream[T,
 		return nil, err
 	}
 	ep := &endpoint{DataSourceEndpoint: base, observations: observations}
-	ec := &consumer[H, T, R, E]{DataSourceEndpointConsumer: runtime.MakeDataSourceEndpointConsumer[T, R, E](ep, stream), handler: handler, hasResult: stream.GetResultStream() != nil, pending: make(map[string]*request[H, T, R, E])}
+	ec := &consumer[H, T, R, E]{DataSourceEndpointConsumer: runtime.MakeDataSourceEndpointConsumer[T, R, E](ep, stream), handler: handler, hasResult: stream.GetResultStream() != nil}
 	ec.sc = runtime.MakeStreamContext[T, R, E](stream, stream.GetResultStream(), runtime.CollectFunc[T](ec.Consume), runtime.CollectFunc[E](func(ctx context.Context, v E) { stream.GetErrorStream().Consume(ctx, v) }))
 	ep.request = func(ctx context.Context, message ConsumerMessage) {
 		ep.observeDelivery(ctx, message)

@@ -62,10 +62,9 @@ type Partitioner[T any] interface {
 //
 // Pipeline lifecycle (one Kafka message per Consume):
 //
-//	GetStreamID → BeginRequest → ConsumeMessage → EndRequest
+//	BeginRequest → ConsumeMessage → EndRequest
 //
-// GetStreamID returns the logical stream identifier for the incoming value.
-// It is used to correlate related messages.
+// The message carries the stream ID of the current context in x-stream-id.
 //
 // BeginRequest initialises per-message state. On failure it releases any
 // partially acquired resources; ConsumeMessage and EndRequest are not called. Use the returned context to carry per-request values.
@@ -79,7 +78,6 @@ type Partitioner[T any] interface {
 // EndRequest finalises the request. Its error argument is the non-nil error
 // returned by ConsumeMessage, or nil on success. EndRequest does not return an error.
 type EndpointHandler[HandlerState, T, R any] interface {
-	GetStreamID(ctx context.Context, value T) string
 	BeginRequest(ctx context.Context, stream runtime.Stream) (context.Context, HandlerState, error)
 	ConsumeMessage(ctx context.Context, stream runtime.Stream, handlerState HandlerState, value T, msg *SinkMessage[R]) error
 	EndRequest(ctx context.Context, stream runtime.Stream, err error, handlerState HandlerState)
@@ -564,12 +562,12 @@ func (ec *saramaKafkaEndpointConsumer[HandlerState, T, R]) Consume(ctx context.C
 		defer span.End()
 	}
 	stream := ec.Stream()
-	streamID := ec.handler.GetStreamID(ctx, item)
-	handlerCtx := runtime.WithStreamId(ctx, streamID)
 	if span != nil {
-		tracing.SpanAttrs(span, tracing.StringAttr("stream_id", streamID))
+		if streamID, ok := runtime.StreamIdFromContext(ctx); ok {
+			tracing.SpanAttrs(span, tracing.StringAttr("stream_id", streamID.GetID()))
+		}
 	}
-	handlerCtx, handlerState, err := ec.handler.BeginRequest(handlerCtx, stream)
+	handlerCtx, handlerState, err := ec.handler.BeginRequest(ctx, stream)
 	if err != nil {
 		if span != nil {
 			tracing.SpanError(span, err)

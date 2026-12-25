@@ -99,7 +99,6 @@ type deliveryHandler struct {
 	consumed int
 }
 
-func (*deliveryHandler) GetStreamID(context.Context, int) string { return "request" }
 func (h *deliveryHandler) BeginRequest(ctx context.Context, _ runtime.Stream) (context.Context, struct{}, error) {
 	return ctx, struct{}{}, h.beginErr
 }
