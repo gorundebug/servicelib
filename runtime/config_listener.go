@@ -21,6 +21,7 @@ type makerEnvironment struct {
 	environment.ServiceEnvironment
 	runtime ServiceExecutionRuntime
 	owner   configListenerOwner
+	caller  substreamCaller
 }
 
 func (env *makerEnvironment) RegisterConfigListener(listener environment.ConfigListener) {
@@ -30,11 +31,13 @@ func (env *makerEnvironment) RegisterConfigListener(listener environment.ConfigL
 // StreamMakerEnvironment binds listener identity to the concrete config passed
 // to this maker. It does not expose runtime configuration to business code.
 func StreamMakerEnvironment(env RuntimeEnvironment, cfg config.StreamConfig) environment.ServiceEnvironment {
-	return &makerEnvironment{env, env.GetRuntime(), configListenerOwner{"stream", cfg.GetName(), cfg.GetID(), env.RuntimeConfig().Generation()}}
+	return &makerEnvironment{env, env.GetRuntime(), configListenerOwner{"stream", cfg.GetName(), cfg.GetID(), env.RuntimeConfig().Generation()}, substreamCaller{cfg.GetID(), cfg.GetName()}}
 }
 
-func EndpointMakerEnvironment(env RuntimeEnvironment, cfg config.EndpointConfig) environment.ServiceEnvironment {
-	return &makerEnvironment{env, env.GetRuntime(), configListenerOwner{"endpoint", cfg.GetName(), cfg.GetID(), env.RuntimeConfig().Generation()}}
+// EndpointMakerEnvironment binds listeners to the endpoint and SubStream calls
+// to the stream that this maker serves: several streams can share an endpoint.
+func EndpointMakerEnvironment(env RuntimeEnvironment, stream config.StreamConfig, cfg config.EndpointConfig) environment.ServiceEnvironment {
+	return &makerEnvironment{env, env.GetRuntime(), configListenerOwner{"endpoint", cfg.GetName(), cfg.GetID(), env.RuntimeConfig().Generation()}, substreamCaller{stream.GetID(), stream.GetName()}}
 }
 
 type configListenerRegistration struct {

@@ -144,6 +144,21 @@ func modelYAML(policy any) (*yaml.Node, error) {
 	return node.Content[0], nil
 }
 
+// callKeys names the SubStream entries a business function declares as called.
+// A graph of one service leaves out entries of the others.
+func callKeys(ids *[]int, streamKey map[int]string) []string {
+	if ids == nil {
+		return nil
+	}
+	keys := make([]string, 0, len(*ids))
+	for _, id := range *ids {
+		if key, ok := streamKey[id]; ok {
+			keys = append(keys, key)
+		}
+	}
+	return keys
+}
+
 func AppToYaml(app *api.StreamApp) ([]byte, error) {
 	rev := appEnums
 
@@ -608,6 +623,9 @@ func AppToYaml(app *api.StreamApp) ([]byte, error) {
 					if ep.MaximumAttempts != nil {
 						epObj["maximumAttempts"] = *ep.MaximumAttempts
 					}
+					if calls := callKeys(ep.IdCalls, streamKey); len(calls) > 0 {
+						epObj["calls"] = calls
+					}
 					epObj["functionName"] = ep.FunctionName
 					if ep.FunctionPackage != nil {
 						epObj["functionPackage"] = *ep.FunctionPackage
@@ -726,6 +744,9 @@ func AppToYaml(app *api.StreamApp) ([]byte, error) {
 								keys = append(keys, streamKey[id])
 							}
 							sNode["sources"] = keys
+						}
+						if calls := callKeys(s.IdCalls, streamKey); len(calls) > 0 {
+							sNode["calls"] = calls
 						}
 						if s.IdEndpoint != nil {
 							sNode["endpoint"] = epKey[*s.IdEndpoint]

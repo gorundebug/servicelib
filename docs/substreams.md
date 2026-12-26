@@ -12,7 +12,7 @@ alongside the business maker:
 
 ```go
 type OfferStreams interface {
-    SearchOffers() runtime.SubStream[SearchRequest, SearchResult]
+    SearchOffers() runtime.SubStreamHandle[SearchRequest, SearchResult]
 }
 ```
 
@@ -85,8 +85,30 @@ Business failures remain ordinary graph values or explicit graph error paths.
 
 Use pipeline.substream(name, value_type=...) to declare the input. Build the body
 with existing operators, then connect its result producer using result >> entry.
-The result type is inferred from source. No function-to-substream dependency
-declaration or runtime string registry is required.
+The result type is inferred from source.
+
+## Declaring the calls
+
+Two declarations are available, and neither is required to make a call:
+
+- `calls` in the model adds a typed field to the `Dependencies` of the function
+  and lets validation find a cycle of calls before generation.
+- `env.RegisterSubStreamCall(entry)` in the maker describes the wiring of the
+  running configuration. Use the environment that the maker received; it already
+  knows the calling stream, also for the maker of an endpoint function:
+
+```go
+s.makers.findOffersMaker = func(ctx context.Context, cfg *runtimecfg.MapStreamConfig, env environment.ServiceEnvironment) (*offers.FindOffers, error) {
+    entry := s.SearchOffers()
+    env.RegisterSubStreamCall(entry)
+    return offers.MakeFindOffers(ctx, cfg, env, &offers.FindOffersDependencies{SearchOffers: entry})
+}
+```
+
+The service does not start when a call is registered on the service environment,
+twice, for a SubStream outside the graph, or as part of a cycle. Registration
+after the graph was built panics. The status graph shows the registered calls.
+An unregistered call still works; it is only missing from these checks.
 
 SubStream is also implemented by Python, TypeScript, Rust, C++/userver and
 C++/Boost. Their collectors use the same completion rule, with the respective

@@ -33,6 +33,7 @@ var appToYamlOnlyKeys = map[string]string{
 	"appearance":    "DSL-only presentation subtree mapped from service and stream fields",
 	"x":             "api.Stream.XPos written below appearance",
 	"y":             "api.Stream.YPos written below appearance",
+	"calls":         "idCalls serialised as stream name refs",
 	"errorStream":   "frontend-only visual reference; not an api.Stream field",
 }
 
@@ -47,6 +48,7 @@ var appToYamlExceptions = map[string]string{
 	"idSource":   `written as "source"`,
 	"idSources":  `written as "sources"`,
 	"idEndpoint": `written as "endpoint"`,
+	"idCalls":    `written as "calls"`,
 	// Streams are written into pipeline map values, not a top-level "streams" key.
 	"streams": `written as pipeline map values, no "streams" key`,
 	// pipeline is used as the pipelines map key, not a value field.

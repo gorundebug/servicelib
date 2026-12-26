@@ -350,6 +350,14 @@ type SubStream[T, R any] interface {
 	Consume(ctx context.Context, value T, collector SubStreamCollector[R]) error
 }
 
+// SubStreamHandle is a callable SubStream that knows its configuration. The
+// accessors of a generated service return it before the graph is built.
+// Business functions need only SubStream.
+type SubStreamHandle[T, R any] interface {
+	SubStream[T, R]
+	GetConfig() config.StreamConfig
+}
+
 // TypedSubStream adds construction-time graph wiring to the callable interface.
 // Source supplies results; the ordinary downstream consumer receives arguments.
 type TypedSubStream[T, R any] interface {

@@ -40,6 +40,7 @@ type ServiceApp struct {
 	configListenersMu     sync.Mutex
 	configListeners       []*configListenerRegistration
 	configListenersClosed bool
+	substreamCalls        substreamCalls
 	id                    int
 	config                atomic.Pointer[config.RuntimeConfig]
 	environment           RuntimeEnvironment
@@ -289,6 +290,7 @@ func (app *ServiceApp) InitIsolatedGraphRuntime(
 	app.endpointConsumers = make(map[int]RuntimeEndpointConsumer)
 	app.consumeStatistics = make(map[config.LinkID]ConsumeStatistics)
 	app.runtimeLinks = nil
+	app.substreamCalls = substreamCalls{}
 	app.serdes = make(map[reflect.Type]serde.StreamSerializer)
 	app.dataSources = make(map[int]DataSource)
 	app.dataSinks = make(map[int]DataSink)

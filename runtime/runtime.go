@@ -46,6 +46,8 @@ type ServiceLoader interface {
 type ServiceExecutionRuntime interface {
 	updateConfig(ctx context.Context, config *config.RuntimeConfig) bool
 	registerConfigListener(configListenerOwner, environment.ConfigListener)
+	registerSubStreamCall(*substreamCaller, environment.SubStreamEntry)
+	finishSubStreamCalls() error
 	initRuntime(
 		ctx context.Context,
 		name string,

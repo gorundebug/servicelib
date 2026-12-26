@@ -220,6 +220,8 @@ func (app *ServiceApp) RuntimeToStreamApp() *api.StreamApp {
 		}
 	}
 
+	app.addSubStreamCalls(streams, endpoints)
+
 	// Links: only non-default call semantics; topology is in IdSource/IdSources.
 	// Semantics come from runtime callers (resolved in MakeCaller), not from config.
 	defaultCS := api.CallSemanticsInherited

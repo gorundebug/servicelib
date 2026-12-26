@@ -1398,6 +1398,12 @@ type Endpoint struct {
 	// Id Unique identifier for this endpoint within the topology.
 	Id int `json:"id"`
 
+	// IdCalls IDs of the `SubStream` entries that the business function of this endpoint may call.
+	// It declares a dependency, not dataflow: the generated Dependencies type gets a
+	// typed field for each entry, named after it. Each entry must belong to a service that uses the endpoint;
+	// the handler of that service gets the field.
+	IdCalls *[]int `json:"idCalls,omitempty"`
+
 	// IdDataConnector ID of the data connector this endpoint belongs to.
 	IdDataConnector int `json:"idDataConnector"`
 
@@ -1848,6 +1854,11 @@ type Stream struct {
 
 	// Id Unique identifier for this stream node within the topology.
 	Id int `json:"id"`
+
+	// IdCalls IDs of the `SubStream` entries that the business function of this node may call.
+	// It declares a dependency, not dataflow: the generated Dependencies type gets a
+	// typed field for each entry, named after it. Each entry must belong to the same service.
+	IdCalls *[]int `json:"idCalls,omitempty"`
 
 	// IdEndpoint ID of the associated endpoint. Required for Input, Sink and Query nodes;
 	// determines which data connector entry/exit point this node uses.

@@ -59,6 +59,12 @@ func (f ConfigListenerFuncs) ApplyConfig(cfg *config.RuntimeConfig)        { f.A
 
 // ServiceEnvironment is the business-facing environment. Makers receive their
 // initial typed configuration directly; listeners observe subsequent reloads.
+// SubStreamEntry identifies a callable SubStream. The accessors of a generated
+// service return values that implement it.
+type SubStreamEntry interface {
+	GetConfig() config.StreamConfig
+}
+
 type ServiceEnvironment interface {
 	// Register a synchronous service-lifetime listener; no initial replay.
 	// VerifyConfig is pure: validate without active-state mutation, external resource
@@ -80,6 +86,12 @@ type ServiceEnvironment interface {
 	//     },
 	//   })
 	RegisterConfigListener(listener ConfigListener)
+	// RegisterSubStreamCall declares that the function built by this maker calls
+	// a SubStream. Use the environment that the maker received: it knows the
+	// calling stream. Pass the value returned by the service accessor, next to
+	// the place that puts it into the Dependencies of the function.
+	// The graph is validated when it is complete; a mistake stops the startup.
+	RegisterSubStreamCall(entry SubStreamEntry)
 	ServiceName() string
 	Metrics() metrics.Metrics
 	Tracing() tracing.Tracing

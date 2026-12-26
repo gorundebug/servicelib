@@ -93,6 +93,10 @@ func (*mockServiceEnvironment) RegisterConfigListener(environment.ConfigListener
 	panic("config subscriptions are not used by this storage fixture")
 }
 
+func (*mockServiceEnvironment) RegisterSubStreamCall(environment.SubStreamEntry) {
+	panic("SubStream calls are not used by this storage fixture")
+}
+
 func newMockEnv(name string, m metrics.Metrics) *mockServiceEnvironment {
 	return &mockServiceEnvironment{
 		serviceCfg: &config.ServiceConfig{Name: name},

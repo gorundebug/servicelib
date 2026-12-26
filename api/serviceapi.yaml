@@ -1471,6 +1471,15 @@ components:
         yPos:
           type: number
           description: Vertical position of the node in the visual designer canvas.
+        idCalls:
+          type: array
+          description: |
+            IDs of the `SubStream` entries that the business function of this node may call.
+            It declares a dependency, not dataflow: the generated Dependencies type gets a
+            typed field for each entry, named after it. Each entry must belong to the same service.
+          items:
+            type: integer
+            minimum: 1
         functionName:
           type: string
           description: |
@@ -2001,6 +2010,16 @@ components:
         path:
           type: string
           description: URL path for HTTP endpoints (e.g. `/api/v1/orders`). Applies to HTTP connectors.
+        idCalls:
+          type: array
+          description: |
+            IDs of the `SubStream` entries that the business function of this endpoint may call.
+            It declares a dependency, not dataflow: the generated Dependencies type gets a
+            typed field for each entry, named after it. Each entry must belong to a service that uses the endpoint;
+            the handler of that service gets the field.
+          items:
+            type: integer
+            minimum: 1
         functionName:
           type: string
           description: Name of the generated Go handler struct for this endpoint.
