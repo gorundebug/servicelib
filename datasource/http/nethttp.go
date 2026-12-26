@@ -388,6 +388,8 @@ func getHttpMethod(method api.HTTPMethodType) (string, error) {
 func (ep *netHTTPEndpoint) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != ep.method {
 		ep.OnInvalidHTTPMethod(r.Context(), r.Method)
+		w.Header().Set("Allow", ep.method)
+		w.WriteHeader(http.StatusMethodNotAllowed)
 		return
 	}
 	ep.consumer.serveHTTP(w, r)
@@ -654,7 +656,7 @@ func MakeNetHTTPEndpointConsumer[HandlerState, ReqT, ResR, T, R, E any](
 	}
 	endpoint.consumer = ec
 	env.RegisterEndpointConsumer(ec)
-	return ec, ec.serveHTTP, nil
+	return ec, endpoint.ServeHTTP, nil
 }
 
 func (ec *netHTTPEndpointTypedConsumer[HandlerState, ReqT, ResR, T, R, E]) GetID() int {
